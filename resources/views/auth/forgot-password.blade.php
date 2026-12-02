@@ -11,7 +11,7 @@
         <p class="mt-2 text-sm leading-6 text-slate-500">Nhập email đã đăng ký. Nếu tài khoản tồn tại, chúng tôi sẽ gửi liên kết đặt lại mật khẩu.</p>
         <form method="POST" action="{{ route('password.email') }}" class="mt-6 grid gap-4">
             @csrf
-            <label class="grid gap-1.5 text-xs font-bold text-slate-600">Email<input required type="email" name="email" value="{{ old('email') }}" autocomplete="email" placeholder="ban@email.com" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal"></label>
+            <label class="grid gap-1.5 text-xs font-bold text-slate-600">Email<input required type="email" name="email" value="{{ old('email') }}" autocomplete="email" placeholder="ban@email.com" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal">@error('email')<span data-field-error class="store-field-error">{{ $message }}</span>@enderror</label>
             <button class="auth-primary-action rounded-xl px-4 py-3 text-sm font-bold text-white">Gửi liên kết khôi phục</button>
         </form>
         <a href="{{ route('login') }}" class="mt-5 block text-center text-xs font-bold text-blue-800 hover:underline">Quay lại đăng nhập</a>

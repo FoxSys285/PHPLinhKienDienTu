@@ -12,6 +12,7 @@ use App\Services\CloudinaryService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -58,23 +59,27 @@ class ProductController extends Controller
         $data = $this->validatedData($request);
         $tiers = $data['tiers'] ?? [];
         unset($data['tiers']);
-        $data['slug'] = Str::slug($data['name']).'-'.Str::lower(Str::random(4));
+        $data['slug'] = $this->uniqueSlug($data['name']);
         $data['specifications'] = $this->parseSpecifications((string) ($data['specifications_text'] ?? ''));
         unset($data['specifications_text']);
 
-        $product = Product::query()->create($data);
-        $this->savePriceTiers($product, $tiers);
-        if ($product->stock > 0) {
-            InventoryMovement::query()->create([
-                'product_id' => $product->id,
-                'user_id' => $request->user()->id,
-                'type' => 'opening',
-                'quantity' => $product->stock,
-                'reference' => 'OPEN-'.$product->sku,
-                'note' => 'Tồn kho ban đầu khi tạo sản phẩm.',
-            ]);
-        }
-        $auditLogs->record('product.created', $product, null, ['sku' => $product->sku, 'price' => $product->price, 'stock' => $product->stock], $request->user());
+        DB::transaction(function () use ($data, $tiers, $request, $auditLogs): void {
+            $product = Product::query()->create($data);
+            $this->savePriceTiers($product, $tiers);
+
+            if ($product->stock > 0) {
+                InventoryMovement::query()->create([
+                    'product_id' => $product->id,
+                    'user_id' => $request->user()->id,
+                    'type' => 'opening',
+                    'quantity' => $product->stock,
+                    'reference' => 'OPEN-'.$product->sku,
+                    'note' => 'Tồn kho ban đầu khi tạo sản phẩm.',
+                ]);
+            }
+
+            $auditLogs->record('product.created', $product, null, ['sku' => $product->sku, 'price' => $product->price, 'stock' => $product->stock], $request->user());
+        });
 
         return redirect()->route('admin.products.index')->with('success', 'Sản phẩm đã được tạo.');
     }
@@ -86,7 +91,7 @@ class ProductController extends Controller
 
         return view('admin.products.form', [
             'product' => $product,
-            'categories' => $this->categories(),
+            'categories' => $this->categories($product),
             'retailTiers' => $priceTiers->where('price_group', 'retail')->values(),
         ]);
     }
@@ -99,35 +104,57 @@ class ProductController extends Controller
         unset($data['tiers']);
         $data['slug'] = $product->name === $data['name']
             ? $product->slug
-            : Str::slug($data['name']).'-'.Str::lower(Str::random(4));
+            : $this->uniqueSlug($data['name']);
         $data['specifications'] = $this->parseSpecifications((string) ($data['specifications_text'] ?? ''));
         unset($data['specifications_text']);
 
-        $product->update($data);
-        $stockDifference = (int) $product->stock - (int) $oldValues['stock'];
-        if ($stockDifference !== 0) {
-            InventoryMovement::query()->create([
-                'product_id' => $product->id,
-                'user_id' => $request->user()->id,
-                'type' => 'adjustment',
-                'quantity' => $stockDifference,
-                'reference' => 'ADJ-'.now()->format('ymd-His'),
-                'note' => 'Điều chỉnh tồn kho từ màn hình sản phẩm.',
-            ]);
+        DB::transaction(function () use ($product, $data, $oldValues, $tiers, $request, $auditLogs): void {
+            $product->update($data);
+            $stockDifference = (int) $product->stock - (int) $oldValues['stock'];
+
+            if ($stockDifference !== 0) {
+                InventoryMovement::query()->create([
+                    'product_id' => $product->id,
+                    'user_id' => $request->user()->id,
+                    'type' => 'adjustment',
+                    'quantity' => $stockDifference,
+                    'reference' => 'ADJ-'.now()->format('ymd-His'),
+                    'note' => 'Điều chỉnh tồn kho từ màn hình sản phẩm.',
+                ]);
+            }
+
+            $product->priceTiers()->where('price_group', 'retail')->delete();
+            $this->savePriceTiers($product, $tiers);
+            $auditLogs->record('product.updated', $product, $oldValues, $product->only(['sku', 'price', 'stock', 'is_active']), $request->user());
+        });
+
+        if ($oldValues['is_active'] && ! $product->is_active) {
+            return redirect()->route('admin.products.index')->with('success', 'Sản phẩm đã ngừng kinh doanh. Thông tin và lịch sử được giữ lại.');
         }
-        $product->priceTiers()->where('price_group', 'retail')->delete();
-        $this->savePriceTiers($product, $tiers);
-        $auditLogs->record('product.updated', $product, $oldValues, $product->only(['sku', 'price', 'stock', 'is_active']), $request->user());
 
         return redirect()->route('admin.products.index')->with('success', 'Sản phẩm đã được cập nhật.');
     }
 
     public function destroy(Product $product, Request $request, AuditLogService $auditLogs): RedirectResponse
     {
-        $product->update(['is_active' => false]);
-        $auditLogs->record('product.hidden', $product, ['is_active' => true], ['is_active' => false], $request->user());
+        $deleted = DB::transaction(function () use ($product, $request, $auditLogs): bool {
+            $lockedProduct = Product::query()->lockForUpdate()->findOrFail($product->getKey());
 
-        return back()->with('success', 'Sản phẩm đã được ẩn khỏi cửa hàng.');
+            if ($lockedProduct->hasDeletionDependencies()) {
+                return false;
+            }
+
+            $auditLogs->record('product.deleted', $lockedProduct, $lockedProduct->only(['sku', 'name', 'price', 'stock', 'is_active']), null, $request->user());
+            $lockedProduct->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
+            return back()->with('error', 'Không thể xóa sản phẩm còn tồn kho, đang được giữ hoặc có lịch sử đơn hàng, báo giá, đánh giá, kho hay giỏ hàng. Hãy ngừng kinh doanh để giữ lại dữ liệu.');
+        }
+
+        return redirect()->route('admin.products.index')->with('success', 'Sản phẩm đã được xóa.');
     }
 
     /** @return array<string, mixed> */
@@ -164,6 +191,14 @@ class ProductController extends Controller
             'image.max' => 'Ảnh sản phẩm không được lớn hơn 5 MB.',
             'image.uploaded' => 'Không nhận được ảnh tải lên. Vui lòng chọn lại ảnh và thử lại.',
         ]);
+
+        $category = Category::query()->findOrFail((int) $validated['category_id']);
+
+        if (! $category->is_active && $category->getKey() !== $product?->category_id) {
+            throw ValidationException::withMessages([
+                'category_id' => 'Chỉ có thể chuyển sản phẩm vào danh mục đang hoạt động. Hãy chọn danh mục khác để tiếp tục.',
+            ]);
+        }
 
         if ($validated['moq'] % $validated['pack_size'] !== 0) {
             throw ValidationException::withMessages([
@@ -237,8 +272,36 @@ class ProductController extends Controller
     }
 
     /** @return Collection<int, Category> */
-    private function categories(): Collection
+    private function categories(?Product $product = null): Collection
     {
-        return Category::query()->where('is_active', true)->orderBy('sort_order')->get();
+        return Category::query()
+            ->with('parent')
+            ->where(function ($query) use ($product): void {
+                $query->where('is_active', true);
+
+                if ($product?->category_id) {
+                    $query->orWhere('id', $product->category_id);
+                }
+            })
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+    }
+
+    private function uniqueSlug(string $name): string
+    {
+        $baseSlug = Str::slug($name);
+
+        if ($baseSlug === '') {
+            throw ValidationException::withMessages([
+                'name' => 'Tên sản phẩm cần có chữ cái hoặc chữ số để tạo đường dẫn.',
+            ]);
+        }
+
+        do {
+            $slug = $baseSlug.'-'.Str::lower(Str::random(8));
+        } while (Product::query()->where('slug', $slug)->exists());
+
+        return $slug;
     }
 }

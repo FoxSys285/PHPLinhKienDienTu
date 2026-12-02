@@ -41,8 +41,9 @@
         ];
     @endphp
 
-    <div class="mx-auto max-w-7xl px-4 py-7 sm:py-10">
-        <section class="relative isolate overflow-hidden rounded-[28px] bg-[#0d294b] px-6 py-7 text-white shadow-[0_20px_55px_rgba(20,67,125,.18)] sm:px-9 sm:py-9">
+    <div class="account-page mx-auto max-w-7xl px-4 py-7 sm:py-10">
+        <x-account-navigation />
+        <section class="account-welcome relative isolate overflow-hidden rounded-[28px] bg-[#0d294b] px-6 py-7 text-white shadow-[0_20px_55px_rgba(20,67,125,.18)] sm:px-9 sm:py-9">
             <div class="pointer-events-none absolute -right-16 -top-28 -z-10 size-80 rounded-full bg-blue-500/25 blur-3xl"></div>
             <div class="pointer-events-none absolute -bottom-36 right-1/3 -z-10 size-72 rounded-full bg-cyan-400/15 blur-3xl"></div>
 
@@ -71,6 +72,12 @@
                 </div>
             </div>
         </section>
+
+        <div class="account-quick-actions">
+            <a href="{{ route('account.orders.index') }}"><span class="account-action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2ZM8 7h8m-8 4h8m-8 4h4"/></svg></span><span><strong>Đơn hàng của tôi</strong><small>Theo dõi quá trình giao nhận</small></span></a>
+            <a href="{{ route('account.profile.edit') }}"><span class="account-action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span><strong>Thông tin nhận hàng</strong><small>Quản lý hồ sơ và địa chỉ</small></span></a>
+            <a href="{{ route('pages.contact') }}"><span class="account-action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2M3 12h4v7H3zm14 0h4v7h-4zM18 19a6 6 0 0 1-6 3"/></svg></span><span><strong>Cần hỗ trợ đơn hàng?</strong><small>Gửi yêu cầu đến cửa hàng</small></span></a>
+        </div>
 
         <div class="mt-7 grid gap-5 lg:grid-cols-1 lg:gap-6">
             <section class="overflow-hidden rounded-2xl border border-[#dce6f2] bg-white shadow-[0_8px_24px_rgba(27,59,100,.045)]">

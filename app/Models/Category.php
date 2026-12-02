@@ -34,4 +34,12 @@ class Category extends Model
     {
         return $this->hasMany(Product::class);
     }
+
+    protected function casts(): array
+    {
+        return [
+            'sort_order' => 'integer',
+            'is_active' => 'boolean',
+        ];
+    }
 }

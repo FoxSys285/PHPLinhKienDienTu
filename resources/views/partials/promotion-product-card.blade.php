@@ -2,7 +2,7 @@
     $available = $product->availableStock();
     $unitPrice = $product->priceFor((int) $product->moq);
 @endphp
-<article data-product-card class="group flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-blue-200/90 bg-white/85 p-3 shadow-[0_8px_20px_rgba(38,89,180,.06)] transition duration-200 hover:-translate-y-1 hover:border-blue-400 hover:shadow-[0_14px_28px_rgba(38,89,180,.12)]">
+<article data-product-card class="product-card promotion-product-card group flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-blue-200/90 bg-white/85 p-3 shadow-[0_8px_20px_rgba(38,89,180,.06)] transition duration-200 hover:-translate-y-1 hover:border-blue-400 hover:shadow-[0_14px_28px_rgba(38,89,180,.12)]">
     <a href="{{ route('products.show', $product) }}" class="flex flex-1 flex-col">
         <div class="relative grid aspect-[1.15/1] place-items-center overflow-hidden rounded-2xl bg-white p-3">
             @if ($product->image_url)

@@ -16,7 +16,8 @@
                 <p class="mt-4 text-sm leading-6 text-blue-100">Lưu thông tin mua hàng và theo dõi các đơn hàng của bạn.</p>
                 <div class="mt-7 grid gap-3 text-sm text-blue-50"><span class="flex items-center gap-2"><span class="text-cyan-300">✓</span> Theo dõi đơn hàng thuận tiện</span><span class="flex items-center gap-2"><span class="text-cyan-300">✓</span> Lưu địa chỉ giao hàng</span></div>
             </div>
-            <span class="relative z-10 text-xs text-blue-100/80">Bắt đầu hành trình công nghệ của bạn.</span>
+            <img src="{{ asset('images/home-promotion-tools.webp') }}" alt="Linh kiện cho dự án điện tử" class="auth-promo-image relative z-10" width="400" height="200" loading="lazy" decoding="async">
+            <span class="relative z-10 mt-4 text-xs text-blue-100/80">Bắt đầu hành trình công nghệ của bạn.</span>
         </aside>
 
         <section class="auth-card p-6 sm:p-9 lg:p-10" aria-labelledby="register-heading">
@@ -26,11 +27,11 @@
 
             <form method="POST" action="{{ route('register') }}" class="mt-7 grid gap-4 sm:grid-cols-2">
                 @csrf
-                <label class="grid gap-1.5 text-xs font-bold text-slate-600 sm:col-span-2">Họ và tên<input required name="name" value="{{ old('name') }}" autocomplete="name" placeholder="Tên của bạn" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal"></label>
-                <label class="grid gap-1.5 text-xs font-bold text-slate-600">Email<input required type="email" name="email" value="{{ old('email') }}" autocomplete="email" placeholder="ban@email.com" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal"></label>
-                <label class="grid gap-1.5 text-xs font-bold text-slate-600">Số điện thoại<input required name="phone" value="{{ old('phone') }}" autocomplete="tel" placeholder="09xx xxx xxx" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal"></label>
-                <label class="grid gap-1.5 text-xs font-bold text-slate-600">Mật khẩu<input required type="password" name="password" minlength="8" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal"><span class="text-[10px] font-normal text-slate-400">Tối thiểu 8 ký tự</span></label>
-                <label class="grid gap-1.5 text-xs font-bold text-slate-600">Nhập lại mật khẩu<input required type="password" name="password_confirmation" autocomplete="new-password" placeholder="Nhập lại mật khẩu" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal"></label>
+                <label class="grid gap-1.5 text-xs font-bold text-slate-600 sm:col-span-2">Họ và tên<input required name="name" value="{{ old('name') }}" autocomplete="name" placeholder="Tên của bạn" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal">@error('name')<span data-field-error class="store-field-error">{{ $message }}</span>@enderror</label>
+                <label class="grid gap-1.5 text-xs font-bold text-slate-600">Email<input required type="email" name="email" value="{{ old('email') }}" autocomplete="email" placeholder="ban@email.com" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal">@error('email')<span data-field-error class="store-field-error">{{ $message }}</span>@enderror</label>
+                <label class="grid gap-1.5 text-xs font-bold text-slate-600">Số điện thoại<input required name="phone" value="{{ old('phone') }}" autocomplete="tel" placeholder="09xx xxx xxx" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal">@error('phone')<span data-field-error class="store-field-error">{{ $message }}</span>@enderror</label>
+                <label class="grid gap-1.5 text-xs font-bold text-slate-600">Mật khẩu<input required type="password" name="password" minlength="8" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal">@error('password')<span data-field-error class="store-field-error">{{ $message }}</span>@enderror<span class="text-[10px] font-normal text-slate-400">Tối thiểu 8 ký tự</span></label>
+                <label class="grid gap-1.5 text-xs font-bold text-slate-600">Nhập lại mật khẩu<input required type="password" name="password_confirmation" autocomplete="new-password" placeholder="Nhập lại mật khẩu" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal">@error('password_confirmation')<span data-field-error class="store-field-error">{{ $message }}</span>@enderror</label>
 
                 <label class="flex items-start gap-2 text-xs leading-5 text-slate-600 sm:col-span-2"><input required type="checkbox" name="privacy_accepted" value="1" class="mt-0.5 rounded border-slate-300 text-blue-700"><span>Tôi đồng ý với <a href="{{ route('pages.privacy') }}" class="font-bold text-blue-800 underline">chính sách bảo vệ dữ liệu</a>.</span></label>
                 <button class="auth-primary-action rounded-xl px-4 py-3.5 text-sm font-bold text-white sm:col-span-2">Tạo tài khoản</button>

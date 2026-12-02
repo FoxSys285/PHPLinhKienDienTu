@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\OrderPlaced;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\PaymentIntent;
 use App\Services\OrderService;
@@ -35,7 +36,13 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->with('error', 'Giỏ hàng đang trống.');
         }
 
-        $quote = $promotions->quote($cart);
+        $previousCode = $request->old('coupon_code');
+
+        try {
+            $quote = $promotions->quote($cart, is_string($previousCode) ? $previousCode : null);
+        } catch (ValidationException) {
+            $quote = $promotions->quote($cart);
+        }
         $addresses = $request->user()?->addresses()->orderByDesc('is_default')->latest()->get() ?? collect();
 
         return response()->view('checkout.create', [
@@ -55,7 +62,20 @@ class CheckoutController extends Controller
         $cart = $cartController->currentCart($request);
         $quote = $promotions->quote($cart, $data['coupon_code'] ?? null);
 
-        return response()->json(['html' => view('checkout.promotion-summary', ['quote' => $quote])->render()]);
+        return response()->json([
+            'html' => view('checkout.promotion-summary', ['quote' => $quote])->render(),
+            'coupon_code' => $quote['coupon']?->code,
+            'coupon_title' => $quote['coupon']?->title,
+        ]);
+    }
+
+    public function availablePromotions(): JsonResponse
+    {
+        return response()->json([
+            'html' => view('checkout.promotion-options', [
+                'promotions' => Coupon::query()->promoted()->available()->orderBy('sort_order')->orderBy('id')->get(),
+            ])->render(),
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function store(Request $request, CartController $cartController, OrderService $orders, PayOSService $payOS): RedirectResponse

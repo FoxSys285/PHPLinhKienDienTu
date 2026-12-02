@@ -182,7 +182,7 @@ class ProductImageUploadTest extends TestCase
             'image' => UploadedFile::fake()->image('replacement.jpg'),
         ]);
 
-        $response->assertSessionHasErrors(['image' => 'Không tải được ảnh lên Cloudinary. Vui lòng chọn lại ảnh và thử lại.']);
+        $response->assertSessionHasErrors(['image' => 'Không tải được ảnh lên Cloudinary. Vui lòng thử lại.']);
         $this->assertDatabaseHas('products', ['id' => $product->id, 'name' => $product->name, 'image_url' => $product->image_url]);
         $this->assertDatabaseCount('activity_logs', 0);
         Http::assertSentCount(1);
@@ -199,7 +199,7 @@ class ProductImageUploadTest extends TestCase
             'image' => UploadedFile::fake()->image('product.jpg'),
         ]);
 
-        $response->assertSessionHasErrors(['image' => 'Không thể kết nối Cloudinary. Vui lòng chọn lại ảnh và thử lại sau.']);
+        $response->assertSessionHasErrors(['image' => 'Không thể kết nối Cloudinary. Vui lòng thử lại sau.']);
         $this->assertDatabaseMissing('products', ['sku' => $payload['sku']]);
         $this->assertDatabaseCount('activity_logs', 0);
     }

@@ -11,9 +11,9 @@
         <form method="POST" action="{{ route('password.update') }}" class="mt-6 grid gap-4">
             @csrf
             <input type="hidden" name="token" value="{{ $token }}">
-            <label class="grid gap-1.5 text-xs font-bold text-slate-600">Email<input required type="email" name="email" value="{{ old('email', $email) }}" autocomplete="email" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal"></label>
-            <label class="grid gap-1.5 text-xs font-bold text-slate-600">Mật khẩu mới<input required type="password" name="password" minlength="8" autocomplete="new-password" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal"></label>
-            <label class="grid gap-1.5 text-xs font-bold text-slate-600">Nhập lại mật khẩu<input required type="password" name="password_confirmation" minlength="8" autocomplete="new-password" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal"></label>
+            <label class="grid gap-1.5 text-xs font-bold text-slate-600">Email<input required type="email" name="email" value="{{ old('email', $email) }}" autocomplete="email" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal">@error('email')<span data-field-error class="store-field-error">{{ $message }}</span>@enderror</label>
+            <label class="grid gap-1.5 text-xs font-bold text-slate-600">Mật khẩu mới<input required type="password" name="password" minlength="8" autocomplete="new-password" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal">@error('password')<span data-field-error class="store-field-error">{{ $message }}</span>@enderror</label>
+            <label class="grid gap-1.5 text-xs font-bold text-slate-600">Nhập lại mật khẩu<input required type="password" name="password_confirmation" minlength="8" autocomplete="new-password" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal">@error('password_confirmation')<span data-field-error class="store-field-error">{{ $message }}</span>@enderror</label>
             <button class="auth-primary-action rounded-xl px-4 py-3 text-sm font-bold text-white">Cập nhật mật khẩu</button>
         </form>
     </section>

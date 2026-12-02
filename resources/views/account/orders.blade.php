@@ -40,7 +40,8 @@
         ];
     @endphp
 
-    <div class="mx-auto max-w-7xl px-4 py-8 sm:py-10">
+    <div class="account-page mx-auto max-w-7xl px-4 py-8 sm:py-10">
+        <x-account-navigation />
         <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div>
                 <a href="{{ route('account.profile.edit') }}" class="text-xs font-bold text-[#164d8b] hover:text-blue-700">← Quay lại hồ sơ</a>

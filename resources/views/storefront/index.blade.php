@@ -3,7 +3,7 @@
 @section('title', ($voucher ? 'Sản phẩm áp dụng '.$voucher->code.' — ' : ($category?->name ? $category->name.' — ' : '')).'Linh kiện điện tử')
 
 @section('content')
-<div class="catalog-page mx-auto max-w-7xl px-4 pt-4 sm:pt-5">
+<div class="catalog-page mx-auto px-4 pt-5 sm:px-6 xl:px-9">
     @if ($voucher)
         @php
             $voucherRemovalQuery = request()->except('voucher', 'page', 'category');
@@ -28,18 +28,71 @@
                 </div>
             </div>
         </section>
-    @else
-        <x-store-hero :hero-products="$heroProducts" />
     @endif
 
-    <div class="mt-4 grid items-start gap-3 pb-8 lg:grid-cols-[205px_minmax(0,1fr)] lg:gap-3.5">
-        <aside data-guide-target="catalog-filters" class="catalog-filter-panel h-fit rounded-xl border border-[#e1e9f4] bg-white p-3.5 shadow-[0_2px_8px_rgba(15,35,65,.05)] sm:p-4">
-            <div class="mb-3 flex items-center gap-2 border-b border-slate-100 pb-3">
-                <svg viewBox="0 0 24 24" class="size-4 text-[#142747]" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 5h16l-6.2 7.1V19l-3.6-1.8v-5.1z"/></svg>
-                <h2 class="text-sm font-bold text-[#142747]">Bộ lọc sản phẩm</h2>
+    <div class="catalog-heading-row @if($voucher) catalog-heading-row--with-voucher @endif">
+        <div class="catalog-heading-copy">
+            <div class="catalog-heading-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="14" width="20" height="20" rx="3"/><path d="M20 20h8v8h-8zM19 4v7m10-7v7M19 37v7m10-7v7M4 19h7m-7 10h7m26-10h7m-7 10h7M11 11l5 5m16 16 5 5m0-26-5 5m-16 16-5 5"/></svg>
             </div>
+            <div>
+                <h1>{{ $category?->name ?? 'Linh kiện điện tử' }}</h1>
+                <p>Tìm thấy {{ $products->total() }} sản phẩm @if($term)<span>phù hợp với “{{ $term }}”</span>@endif</p>
+            </div>
+        </div>
 
-            <form method="GET" action="{{ $category ? route('categories.show', $category) : route('products.index') }}" class="grid gap-3">
+        <div class="catalog-heading-actions">
+            <button type="button" data-catalog-filter-toggle aria-expanded="true" aria-controls="catalog-filter-panel" class="catalog-filter-toggle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16l-6.2 7.1V19l-3.6-1.8v-5.1z"/></svg>
+                <span>Bộ lọc</span>
+            </button>
+            <form method="GET" class="catalog-sort-form">
+                @foreach(request()->except('sort', 'page') as $key => $value)
+                    @if(is_array($value))
+                        @foreach($value as $nestedKey => $nestedValue)<input type="hidden" name="{{ $key }}[{{ $nestedKey }}]" value="{{ $nestedValue }}">@endforeach
+                    @else
+                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                    @endif
+                @endforeach
+                <label for="sort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4v16m0-16 4 4m-4-4L3 8m14 12V4m0 16-4-4m4 4 4-4"/></svg><span>Sắp xếp:</span></label>
+                <select id="sort" name="sort" onchange="this.form.submit()">
+                    <option value="">Mặc định</option>
+                    <option value="price_asc" @selected(request('sort') === 'price_asc')>Giá tăng dần</option>
+                    <option value="price_desc" @selected(request('sort') === 'price_desc')>Giá giảm dần</option>
+                    <option value="name" @selected(request('sort') === 'name')>Tên A–Z</option>
+                </select>
+                <svg class="catalog-sort-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </form>
+        </div>
+    </div>
+
+    @php
+        $visibleCategories = $categories->take(5);
+        $moreCategories = $categories->skip(5);
+    @endphp
+    <nav class="catalog-category-navigation" aria-label="Chọn danh mục sản phẩm">
+        <a class="catalog-category-all" href="{{ route('products.index') }}" @if(! $category) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            Tất cả
+        </a>
+        @foreach($visibleCategories as $catalogCategory)
+            <a href="{{ route('categories.show', $catalogCategory) }}" @if($category?->id === $catalogCategory->id) aria-current="page" @endif>{{ $catalogCategory->name }}</a>
+        @endforeach
+        @if($moreCategories->isNotEmpty())
+            <details class="catalog-category-more">
+                <summary @if($moreCategories->contains('id', $category?->id)) aria-current="page" @endif>Khác <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+                <div class="catalog-category-more-menu">
+                    @foreach($moreCategories as $catalogCategory)
+                        <a href="{{ route('categories.show', $catalogCategory) }}" @if($category?->id === $catalogCategory->id) aria-current="page" @endif>{{ $catalogCategory->name }}</a>
+                    @endforeach
+                </div>
+            </details>
+        @endif
+    </nav>
+
+    <div class="catalog-layout mt-4 grid items-start gap-3 pb-8 lg:grid-cols-[205px_minmax(0,1fr)] lg:gap-3.5">
+        <aside id="catalog-filter-panel" data-catalog-filter-panel data-guide-target="catalog-filters" aria-label="Bộ lọc sản phẩm" class="catalog-filter-panel h-fit rounded-xl border border-[#e1e9f4] bg-white p-3.5 shadow-[0_2px_8px_rgba(15,35,65,.05)] sm:p-4">
+            <form id="catalog-filter-form" method="GET" action="{{ $category ? route('categories.show', $category) : route('products.index') }}" class="grid gap-3">
                 @if (request()->filled('sort'))
                     <input type="hidden" name="sort" value="{{ request('sort') }}">
                 @endif
@@ -95,32 +148,6 @@
         </aside>
 
         <section class="catalog-results-panel min-w-0">
-            <div class="mb-2.5 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-extrabold tracking-tight text-[#142747] sm:text-2xl">{{ $category?->name ?? 'Linh kiện điện tử' }}</h1>
-                    <p class="mt-0.5 text-xs text-slate-500">
-                        Tìm thấy {{ $products->total() }} sản phẩm
-                        @if ($term)
-                            phù hợp với “{{ $term }}”
-                        @endif
-                    </p>
-                </div>
-                <form method="GET" class="flex items-center gap-2 text-xs text-slate-600">
-                    @foreach(request()->except('sort', 'page') as $key => $value)
-                        @if(is_array($value))
-                            @foreach($value as $nestedKey => $nestedValue)<input type="hidden" name="{{ $key }}[{{ $nestedKey }}]" value="{{ $nestedValue }}">@endforeach
-                        @else
-                            <input type="hidden" name="{{ $key }}" value="{{ $value }}">
-                        @endif
-                    @endforeach
-                    <label for="sort" class="hidden sm:inline">Sắp xếp:</label>
-                    <select id="sort" name="sort" onchange="this.form.submit()" class="rounded-lg border border-[#d7e1ef] bg-white py-2 pl-2.5 pr-7 text-xs font-semibold text-[#142747] shadow-sm">
-                        <option value="">Mặc định</option><option value="price_asc" @selected(request('sort') === 'price_asc')>Giá tăng dần</option><option value="price_desc" @selected(request('sort') === 'price_desc')>Giá giảm dần</option><option value="name" @selected(request('sort') === 'name')>Tên A–Z</option>
-                    </select>
-                </form>
-            </div>
-            <p class="mb-2.5 text-[11px] text-slate-500">Hiển thị <strong class="font-semibold text-slate-700">{{ $products->firstItem() ?? 0 }}–{{ $products->lastItem() ?? 0 }}</strong> trong <strong class="font-semibold text-slate-700">{{ $products->total() }}</strong> sản phẩm</p>
-
             @if($products->isEmpty())
                 <div class="catalog-empty rounded-xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center">
                     <h2 class="text-lg font-semibold text-slate-900">Chưa tìm thấy linh kiện phù hợp</h2>
@@ -128,7 +155,7 @@
                     <div class="mt-5 flex justify-center gap-2"><a href="{{ route('products.index') }}" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Xóa bộ lọc</a><a href="{{ route('pages.contact') }}" class="rounded-lg bg-[#10213d] px-4 py-2.5 text-sm font-semibold text-white">Liên hệ hỗ trợ tìm hàng</a></div>
                 </div>
             @else
-                <div class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">@foreach($products as $product)@include('partials.product-card', ['product' => $product])@endforeach</div>
+                <div class="catalog-product-grid">@foreach($products as $product)@include('partials.product-card', ['product' => $product, 'catalogListing' => true])@endforeach</div>
                 <div class="mt-6">{{ $products->links() }}</div>
             @endif
         </section>

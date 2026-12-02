@@ -3,6 +3,7 @@
         ['route' => 'admin.dashboard', 'active' => 'admin.dashboard', 'label' => 'Tổng quan', 'roles' => ['admin', 'sales', 'warehouse', 'accountant'], 'icon' => 'dashboard'],
         ['route' => 'admin.orders.index', 'active' => 'admin.orders.*', 'label' => 'Đơn hàng', 'roles' => ['admin', 'sales', 'warehouse', 'accountant'], 'icon' => 'orders'],
         ['route' => 'admin.products.index', 'active' => 'admin.products.*', 'label' => 'Sản phẩm', 'roles' => ['admin', 'sales'], 'icon' => 'products'],
+        ['route' => 'admin.categories.index', 'active' => 'admin.categories.*', 'label' => 'Danh mục', 'roles' => ['admin'], 'icon' => 'categories'],
         ['route' => 'admin.promotions.index', 'active' => 'admin.promotions.*', 'label' => 'Chương trình ưu đãi', 'roles' => ['admin'], 'icon' => 'promotions'],
         ['route' => 'admin.inventory.index', 'active' => 'admin.inventory.*', 'label' => 'Kho & kiểm kê', 'roles' => ['admin', 'warehouse'], 'icon' => 'inventory'],
         ['route' => 'admin.users.index', 'active' => 'admin.users.*', 'label' => 'Khách hàng & quyền', 'roles' => ['admin'], 'icon' => 'users'],
@@ -29,6 +30,9 @@
                         @break
                     @case('products')
                         <path d="m4 7 8-4 8 4-8 4-8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/>
+                        @break
+                    @case('categories')
+                        <path d="M4 5h7l2 2h7v12H4z"/><path d="M8 11h8m-8 4h5"/>
                         @break
                     @case('promotions')
                         <path d="M3 4h9l9 9-8 8-10-9z"/><circle cx="7.5" cy="8" r="1"/><path d="m10 16 5-5"/>

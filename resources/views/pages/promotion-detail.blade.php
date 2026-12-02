@@ -25,7 +25,7 @@
     }
     $conditions[] = 'Thời gian áp dụng: '.$promotionPeriod.'.';
 @endphp
-<div class="mx-auto max-w-7xl px-4 pb-10 pt-5 sm:px-6 sm:pb-12 sm:pt-6">
+<div class="promotion-detail-page mx-auto max-w-7xl px-4 pb-10 pt-5 sm:px-6 sm:pb-12 sm:pt-6">
     <nav aria-label="Đường dẫn" class="mb-5 flex flex-wrap items-center gap-2 text-xs font-semibold text-blue-700 sm:gap-3">
         <a href="{{ route('home') }}" aria-label="Trang chủ" class="rounded-md p-1 text-blue-600 hover:bg-blue-100"><svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><path d="m12 3 10 9h-3v9h-5v-6h-4v6H5v-9H2z"/></svg></a>
         <span aria-hidden="true" class="text-blue-400">›</span>
@@ -34,7 +34,7 @@
         <span aria-current="page" class="text-[#10285a]">Chi tiết khuyến mãi</span>
     </nav>
 
-    <section aria-labelledby="promotion-title" class="relative isolate overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#008cff] via-[#064ee6] to-[#092ca6] text-white shadow-[0_18px_50px_rgba(26,84,211,.18)]">
+    <section aria-labelledby="promotion-title" class="promotion-detail-hero relative isolate overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#008cff] via-[#064ee6] to-[#092ca6] text-white shadow-[0_18px_50px_rgba(26,84,211,.18)]">
         <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
             <svg viewBox="0 0 1100 320" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 size-full fill-none stroke-cyan-300/15" stroke-width="1.5"><path d="M350 0h90l30 30h110l30 30h160l20-20h160M490 320v-40l40-40h110l60-60h120l70-70h210M390 180h120l50-50h100l40-40h100M570 0v40l40 40h80M720 320l45-45h130l40-40h165M890 0l-30 30v55l-35 35M1010 320v-50l-40-40v-65"/><g fill="currentColor" class="text-cyan-300/30"><circle cx="390" cy="180" r="4"/><circle cx="570" cy="0" r="4"/><circle cx="490" cy="320" r="4"/><circle cx="800" cy="90" r="4"/></g></svg>
             <div class="absolute -bottom-16 right-[-6%] h-40 w-80 -rotate-12 rounded-full border-[24px] border-cyan-300/25"></div>

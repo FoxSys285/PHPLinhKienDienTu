@@ -6,8 +6,9 @@ use App\Models\Coupon;
 use App\Models\User;
 use Database\Seeders\PromotionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PromotionManagementTest extends TestCase
@@ -35,7 +36,16 @@ class PromotionManagementTest extends TestCase
 
     public function test_admin_can_create_a_promotion_with_an_uploaded_image(): void
     {
-        Storage::fake('public');
+        config(['services.cloudinary' => [
+            'cloud_name' => 'test-cloud',
+            'api_key' => 'test-key',
+            'api_secret' => 'test-secret',
+            'promotions_folder' => 'linhkien/promotions',
+        ]]);
+        Http::preventStrayRequests();
+        Http::fake(['https://api.cloudinary.com/v1_1/test-cloud/image/upload' => Http::response([
+            'secure_url' => 'https://res.cloudinary.com/test-cloud/image/upload/offer.jpg',
+        ])]);
         $admin = User::factory()->create(['role' => 'admin']);
 
         $response = $this->actingAs($admin)->post(route('admin.promotions.store'), [
@@ -48,7 +58,9 @@ class PromotionManagementTest extends TestCase
         $promotion = Coupon::query()->where('code', 'NEW10')->firstOrFail();
         $this->assertSame('new-offer', $promotion->slug);
         $this->assertSame(0, $promotion->used_count);
-        Storage::disk('public')->assertExists($promotion->image_path);
+        $this->assertSame('https://res.cloudinary.com/test-cloud/image/upload/offer.jpg', $promotion->image_path);
+        Http::assertSent(fn (Request $request): bool => collect($request->data())->pluck('contents', 'name')->get('folder') === 'linhkien/promotions');
+        Http::assertSentCount(1);
         $this->assertDatabaseHas('activity_logs', ['action' => 'promotion.created', 'subject_id' => $promotion->id]);
         $this->get(route('promotions.show', $promotion->slug))->assertOk()->assertSee('NEW10');
     }

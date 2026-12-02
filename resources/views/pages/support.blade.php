@@ -1,65 +1,188 @@
 @extends('layouts.store')
 
-@section('title', 'Trung tâm hỗ trợ')
+@section('title', 'Hỗ trợ mua hàng')
 
 @section('content')
+@php
+    $faqs = [
+        [
+            'question' => 'Làm sao kiểm tra linh kiện có phù hợp với thiết kế của tôi?',
+            'answer' => 'Đối chiếu MPN, package, sơ đồ chân và các giới hạn điện như điện áp, dòng điện, dung sai trong datasheet. Nếu còn phân vân, gửi mã linh kiện cùng yêu cầu kỹ thuật qua trang liên hệ để cửa hàng kiểm tra thông tin sản phẩm.',
+            'url' => route('pages.contact'),
+            'link' => 'Gửi câu hỏi về linh kiện',
+        ],
+        [
+            'question' => 'SKU và MPN khác nhau thế nào?',
+            'answer' => 'SKU là mã quản lý sản phẩm của cửa hàng; MPN là mã part number do nhà sản xuất đặt. Khi tra chéo datasheet hoặc tìm linh kiện thay thế, MPN thường là mã cần đối chiếu.',
+        ],
+        [
+            'question' => 'Tôi tìm datasheet của linh kiện ở đâu?',
+            'answer' => 'Nếu có tài liệu, trang chi tiết sản phẩm sẽ có liên kết “Mở datasheet PDF”. Nếu chưa thấy liên kết, hãy gửi MPN để cửa hàng kiểm tra lại thông tin.',
+            'url' => route('pages.contact'),
+            'link' => 'Liên hệ cửa hàng',
+        ],
+        [
+            'question' => 'Xem số lượng tối thiểu và quy cách đặt hàng ở đâu?',
+            'answer' => 'Trang chi tiết sản phẩm hiển thị MOQ và bội số đóng gói. Ô số lượng sẽ dùng MOQ làm mức bắt đầu và bội số làm bước tăng.',
+            'url' => route('products.index'),
+            'link' => 'Tìm linh kiện',
+        ],
+        [
+            'question' => 'Sản phẩm hết hàng có đặt trước được không?',
+            'answer' => 'Tùy sản phẩm. Trang chi tiết sẽ ghi “Có thể đặt trước” nếu cửa hàng bật tùy chọn này; một số mặt hàng hết hàng có mục đăng ký nhận thông báo khi có hàng.',
+            'url' => route('products.index'),
+            'link' => 'Xem danh mục linh kiện',
+        ],
+        [
+            'question' => 'Tôi có thể đặt hàng mà không cần tài khoản không?',
+            'answer' => 'Có. Bạn có thể tiếp tục thanh toán với tư cách khách; hãy nhập email chính xác để nhận thông tin xác nhận. Tài khoản giúp lưu địa chỉ và xem lịch sử đơn hàng.',
+            'url' => route('checkout.create'),
+            'link' => 'Đến bước thanh toán',
+        ],
+        [
+            'question' => 'Cửa hàng hỗ trợ những phương thức thanh toán nào?',
+            'answer' => 'COD và chuyển khoản ngân hàng được hiển thị tại bước thanh toán. Hãy chọn phương thức đang khả dụng trên đơn hàng của bạn trước khi xác nhận.',
+            'url' => route('pages.shipping'),
+            'link' => 'Xem hướng dẫn thanh toán',
+        ],
+        [
+            'question' => 'Phí giao hàng được tính như thế nào?',
+            'answer' => 'Phí tiêu chuẩn hiện được cấu hình là '.number_format(config('store.standard_shipping_fee'), 0, ',', '.').'₫. Đơn đạt từ '.number_format(config('store.free_shipping_threshold'), 0, ',', '.').'₫ được miễn phí giao tiêu chuẩn; giỏ hàng và bước thanh toán sẽ hiển thị mức phí áp dụng cho đơn.',
+            'url' => route('pages.shipping'),
+            'link' => 'Xem chính sách giao hàng',
+        ],
+        [
+            'question' => 'Khi nào tôi biết ngày nhận hàng dự kiến?',
+            'answer' => 'Ngày giao dự kiến và mã vận đơn sẽ xuất hiện trong chi tiết đơn sau khi cửa hàng tạo vận đơn. Đây là mốc ước tính và có thể thay đổi theo hành trình thực tế.',
+            'url' => route('pages.shipping'),
+            'link' => 'Đọc thông tin giao nhận',
+        ],
+        [
+            'question' => 'Theo dõi trạng thái đơn hàng ở đâu?',
+            'answer' => 'Nếu đã đăng nhập, mở mục Đơn hàng trong tài khoản để xem trạng thái và chi tiết vận chuyển. Khi chưa có mã vận đơn, trang đơn hàng sẽ báo mã đang chờ cửa hàng tạo.',
+            'url' => route('account.orders.index'),
+            'link' => 'Mở danh sách đơn hàng',
+        ],
+        [
+            'question' => 'Tôi muốn sửa địa chỉ hoặc hủy đơn thì làm thế nào?',
+            'answer' => 'Mở chi tiết đơn để gửi yêu cầu hủy khi đơn còn chờ xác nhận hoặc chờ thanh toán. Muốn sửa địa chỉ, hãy liên hệ cửa hàng sớm và ghi rõ mã đơn; sau khi đơn vị vận chuyển nhận kiện, đơn không thể hủy trực tiếp.',
+            'url' => route('pages.contact'),
+            'link' => 'Gửi yêu cầu hỗ trợ đơn hàng',
+        ],
+        [
+            'question' => 'Linh kiện nhạy tĩnh điện được đóng gói thế nào?',
+            'answer' => 'Các mặt hàng được đánh dấu nhạy tĩnh điện sẽ được đóng gói bảo vệ ESD theo hướng dẫn giao hàng của cửa hàng.',
+            'url' => route('pages.shipping'),
+            'link' => 'Xem hướng dẫn giao hàng',
+        ],
+        [
+            'question' => 'Tôi có thể yêu cầu đổi trả trong thời hạn nào?',
+            'answer' => 'Với đơn đã hoàn tất, bạn có thể gửi yêu cầu trong vòng 7 ngày kể từ ngày đặt hàng. Cửa hàng sẽ kiểm tra tình trạng niêm phong, dấu hiệu sử dụng và lý do trước khi xác nhận hướng xử lý; một số trường hợp có thể không đủ điều kiện.',
+            'url' => route('pages.returns'),
+            'link' => 'Đọc chính sách đổi trả',
+        ],
+        [
+            'question' => 'Thời hạn bảo hành có giống nhau cho mọi linh kiện không?',
+            'answer' => 'Không. Điều kiện và thời hạn bảo hành tùy nhóm sản phẩm. Hãy gửi MPN hoặc mã đơn để cửa hàng xác nhận điều kiện áp dụng cho đúng linh kiện.',
+            'url' => route('pages.returns'),
+            'link' => 'Xem chính sách bảo hành',
+        ],
+        [
+            'question' => 'Tôi nhận sai hàng hoặc linh kiện có lỗi thì gửi yêu cầu ra sao?',
+            'answer' => 'Nếu đã đặt bằng tài khoản, mở đơn đã hoàn tất, chọn lý do và mô tả tình trạng; bạn có thể đính kèm ảnh hoặc video để cửa hàng kiểm tra. Nếu đặt với tư cách khách, gửi mã đơn và tình trạng hàng qua trang liên hệ. Chờ xác nhận hướng gửi trước khi gửi sản phẩm về.',
+            'url' => route('pages.contact'),
+            'link' => 'Liên hệ cửa hàng',
+        ],
+    ];
+@endphp
+
 <div class="support-page mx-auto max-w-7xl px-4 pb-10 pt-4 sm:pt-6">
-    <section class="support-hero relative isolate flex min-h-[250px] overflow-hidden rounded-[28px] px-5 py-8 text-white shadow-[0_18px_46px_rgba(14,49,128,.28)] sm:min-h-[270px] sm:px-9 lg:min-h-[300px] lg:px-10" aria-labelledby="support-heading">
-        <div class="support-hero-copy relative z-10 flex w-full max-w-[580px] items-center">
-            <div>
-            <span class="support-eyebrow"><span aria-hidden="true">✦</span> Trung tâm hỗ trợ Linh Kiện</span>
-            <h1 id="support-heading" class="mt-3 text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-4xl lg:text-[42px]">Bạn cần giúp chọn đúng linh kiện?</h1>
-            <p class="mt-3 max-w-2xl text-xs font-medium leading-6 text-blue-50 sm:text-sm">Tìm hướng dẫn mua hàng, chính sách giao nhận và đổi trả, hoặc liên hệ cửa hàng khi cần hỗ trợ.</p>
-            <div class="mt-5 flex flex-wrap gap-3">
-                <a href="{{ route('pages.contact') }}" class="support-primary-action">Liên hệ hỗ trợ <span aria-hidden="true">→</span></a>
-            </div>
-            </div>
+    <header class="support-page-header" data-enter>
+        <span class="support-page-header-icon" aria-hidden="true">
+            <svg viewBox="0 0 88 88" fill="none">
+                <path d="M14 39a30 30 0 0 1 60 0v16a8 8 0 0 1-8 8h-6V44h7M14 44h7v19h-6a8 8 0 0 1-8-8V39a30 30 0 0 1 60 0" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M62 61c-3 9-10 13-21 13h-6" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                <rect x="29" y="69" width="11" height="8" rx="4" fill="currentColor"/>
+            </svg>
+        </span>
+        <div class="support-page-heading-copy">
+            <p class="support-kicker">Tư vấn hỗ trợ mua linh kiện</p>
+            <h1>Chúng tôi có thể giúp gì?</h1>
         </div>
+        <p class="support-selection-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 4.5 6v5.4c0 4.3 2.8 7.8 7.5 9.6 4.7-1.8 7.5-5.3 7.5-9.6V6L12 3Z"/><path d="m8.8 12 2.1 2.1 4.4-4.5"/></svg>
+            <span>Chọn chủ đề phù hợp để xem hướng dẫn chi tiết.</span>
+        </p>
+    </header>
+
+    <section class="support-topic-grid mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Chủ đề hỗ trợ">
+        <a href="{{ route('pages.shipping') }}" class="support-topic-card support-topic-card--shipping">
+            <span class="support-topic-card-top">
+                <span class="support-topic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/><path d="M5 9h5m-5 3h3"/></svg></span>
+                <span class="support-topic-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+            </span>
+            <span class="support-topic-title">Giao hàng & thanh toán</span>
+            <span class="support-topic-copy">Phương thức giao nhận, phí vận chuyển và các bước hoàn tất đơn hàng.</span>
+            <span class="support-topic-link">Xem hướng dẫn <b aria-hidden="true">→</b></span>
+        </a>
+
+        <a href="{{ route('pages.returns') }}" class="support-topic-card support-topic-card--returns">
+            <span class="support-topic-card-top">
+                <span class="support-topic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4.5 6v5.4c0 4.3 2.8 7.8 7.5 9.6 4.7-1.8 7.5-5.3 7.5-9.6V6L12 3Z"/><path d="m8.8 12 2.1 2.1 4.4-4.5"/></svg></span>
+                <span class="support-topic-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+            </span>
+            <span class="support-topic-title">Đổi trả & bảo hành</span>
+            <span class="support-topic-copy">Điều kiện tiếp nhận, thời hạn gửi yêu cầu và cách theo dõi xử lý.</span>
+            <span class="support-topic-link">Xem chính sách <b aria-hidden="true">→</b></span>
+        </a>
+
+        <a href="{{ route('account.index') }}" class="support-topic-card support-topic-card--account">
+            <span class="support-topic-card-top">
+                <span class="support-topic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/><path d="M18 5h3m-1.5-1.5v3"/></svg></span>
+                <span class="support-topic-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+            </span>
+            <span class="support-topic-title">Tài khoản & đơn hàng</span>
+            <span class="support-topic-copy">Đăng nhập để xem trạng thái đơn hàng và quản lý thông tin của bạn.</span>
+            <span class="support-topic-link">Mở tài khoản <b aria-hidden="true">→</b></span>
+        </a>
     </section>
 
-    <section class="home-glass-card mt-4 rounded-3xl p-4 sm:p-5 lg:p-6" aria-labelledby="support-topics-heading">
-        <div class="support-section-heading">
-            <div><p class="support-kicker">Tìm câu trả lời</p><h2 id="support-topics-heading"><span class="home-section-mark"></span>Chúng tôi có thể giúp gì?</h2></div>
-            <p>Chọn chủ đề phù hợp để xem hướng dẫn chi tiết.</p>
-        </div>
-        <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <a href="{{ route('pages.shipping') }}" class="support-topic-card">
-                <span class="support-topic-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/></svg></span>
-                <span class="support-topic-title">Giao hàng & thanh toán</span>
-                <span class="support-topic-copy">Phương thức giao nhận và các bước hoàn tất đơn hàng.</span>
-                <span class="support-topic-link">Xem hướng dẫn <b aria-hidden="true">→</b></span>
-            </a>
-            <a href="{{ route('pages.returns') }}" class="support-topic-card">
-                <span class="support-topic-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h13l-3-3m3 3-3 3M20 17H7l3 3m-3-3 3-3"/></svg></span>
-                <span class="support-topic-title">Đổi trả & bảo hành</span>
-                <span class="support-topic-copy">Điều kiện tiếp nhận và cách gửi yêu cầu hỗ trợ đơn hàng.</span>
-                <span class="support-topic-link">Xem chính sách <b aria-hidden="true">→</b></span>
-            </a>
-            <a href="{{ route('account.index') }}" class="support-topic-card">
-                <span class="support-topic-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span>
-                <span class="support-topic-title">Tài khoản & đơn hàng</span>
-                <span class="support-topic-copy">Đăng nhập để xem đơn hàng và quản lý thông tin của bạn.</span>
-                <span class="support-topic-link">Mở tài khoản <b aria-hidden="true">→</b></span>
-            </a>
-        </div>
-    </section>
+    <section class="support-faq-layout mt-4 grid gap-4 lg:grid-cols-[.85fr_1.15fr]" aria-labelledby="support-faq-heading">
+        <aside class="support-faq-intro">
+            <p class="support-faq-label"><span aria-hidden="true">✦</span> Câu hỏi thường gặp</p>
+            <h2 id="support-faq-heading">Thông tin cần biết trước khi đặt hàng</h2>
+            <p class="support-faq-description">Tra cứu nhanh về chọn linh kiện, thanh toán, giao nhận và hỗ trợ sau mua hàng.</p>
+            <a href="{{ route('pages.contact') }}" class="support-contact-link">Gửi yêu cầu hỗ trợ <span aria-hidden="true">→</span></a>
+            <span class="support-faq-illustration" aria-hidden="true">
+                <svg viewBox="0 0 240 180" fill="none">
+                    <path d="M34 133h156a7 7 0 0 0 7-7V36a7 7 0 0 0-7-7H51a7 7 0 0 0-7 7v88" fill="#fff" stroke="#78a9f4" stroke-width="3"/>
+                    <path d="M63 47h112v68H63z" fill="#dceaff"/>
+                    <path d="m25 137 17-13h141l17 13a7 7 0 0 1-6 10H31a7 7 0 0 1-6-10Z" fill="#3477e5"/>
+                    <path d="M92 137h42" stroke="#bcd4ff" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M94 78a28 28 0 0 1 56 0v18a7 7 0 0 1-7 7h-5V82h6M94 82h7v21h-5a7 7 0 0 1-7-7V78a28 28 0 0 1 56 0" stroke="#1264e8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M133 103c-3 9-10 13-21 13" stroke="#1264e8" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M170 52h31a11 11 0 0 1 11 11v16a11 11 0 0 1-11 11h-14l-12 9v-9h-5a11 11 0 0 1-11-11V63a11 11 0 0 1 11-11Z" fill="#fff" stroke="#76a8f5" stroke-width="2.5"/>
+                    <circle cx="179" cy="71" r="2.7" fill="#3477e5"/><circle cx="190" cy="71" r="2.7" fill="#3477e5"/><circle cx="201" cy="71" r="2.7" fill="#3477e5"/>
+                </svg>
+            </span>
+        </aside>
 
-    <section class="support-faq-layout mt-4 grid gap-4 lg:grid-cols-[.85fr_1.5fr]" aria-labelledby="support-faq-heading">
-        <div class="support-faq-intro rounded-3xl p-6 sm:p-8">
-            <p class="support-kicker">Câu hỏi thường gặp</p>
-            <h2 id="support-faq-heading" class="mt-2 text-2xl font-extrabold leading-tight">Thông tin cần biết trước khi đặt hàng</h2>
-            <p class="mt-3 text-sm leading-6">Nếu chưa tìm thấy câu trả lời, hãy gửi yêu cầu qua trang liên hệ để chúng tôi hỗ trợ.</p>
-            <a href="{{ route('pages.contact') }}" class="mt-5 inline-flex items-center gap-2 text-sm font-bold">Đến trang liên hệ <span aria-hidden="true">→</span></a>
-        </div>
-        <div class="support-faq-list rounded-3xl p-2 sm:p-3">
-            <details class="support-faq-item" open>
-                <summary>Làm sao để kiểm tra mình đã chọn đúng linh kiện?<span aria-hidden="true">+</span></summary>
-                <p>Đối chiếu đầy đủ MPN, package và các thông số chính trong datasheet trước khi đặt hàng.</p>
-            </details>
-            <details class="support-faq-item">
-                <summary>Xem thông tin đổi trả và giao hàng ở đâu?<span aria-hidden="true">+</span></summary>
-                <p>Chi tiết được cập nhật tại trang <a href="{{ route('pages.returns') }}">Đổi trả & bảo hành</a> và <a href="{{ route('pages.shipping') }}">Giao hàng</a>.</p>
-            </details>
+        <div class="support-faq-list">
+            @foreach ($faqs as $faq)
+                <details class="support-faq-item" @if ($loop->first) open @endif>
+                    <summary class="support-faq-question">
+                        <span class="support-faq-question-icon" aria-hidden="true">?</span>
+                        <span class="support-faq-question-label">{{ $faq['question'] }}</span>
+                        <span class="support-faq-toggle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></span>
+                    </summary>
+                    <div class="support-faq-answer">
+                        <p>{{ $faq['answer'] }}</p>
+                        @if (! empty($faq['url']))
+                            <a href="{{ $faq['url'] }}">{{ $faq['link'] }} <span aria-hidden="true">→</span></a>
+                        @endif
+                    </div>
+                </details>
+            @endforeach
         </div>
     </section>
 </div>

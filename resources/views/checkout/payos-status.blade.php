@@ -2,8 +2,8 @@
 @section('title', str_starts_with((string) $intent->payment_link_id, 'MOCK-') ? 'Thanh toán mô phỏng' : 'Xác nhận thanh toán · PayOS')
 @section('content')
 @php($isMockPayment = str_starts_with((string) $intent->payment_link_id, 'MOCK-'))
-<main class="mx-auto max-w-2xl px-4 py-16">
-    <section class="rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm sm:p-10" data-payos-status data-status-url="{{ route('checkout.payos.status', $intent->public_token) }}">
+<div class="payment-status-page mx-auto max-w-2xl px-4 py-16">
+    <section class="order-result-card rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm sm:p-10" data-payos-status data-status-url="{{ route('checkout.payos.status', $intent->public_token) }}">
         <span class="mx-auto grid size-16 place-items-center rounded-full bg-blue-50 text-blue-700" aria-hidden="true">
             <svg class="size-8 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         </span>
@@ -31,7 +31,7 @@
         </div>
         <p class="mt-5 text-xs text-slate-400">Trang này tự kiểm tra trạng thái từ hệ thống mỗi vài giây.</p>
     </section>
-</main>
+</div>
 <script>
     (() => {
         const panel = document.querySelector('[data-payos-status]');

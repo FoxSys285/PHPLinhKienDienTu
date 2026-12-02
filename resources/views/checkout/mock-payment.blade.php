@@ -1,8 +1,8 @@
 @extends('layouts.store')
 @section('title', 'Thanh toán mô phỏng')
 @section('content')
-<main class="mx-auto max-w-2xl px-4 py-12 sm:py-16">
-    <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-900/5">
+<div class="payment-page mx-auto max-w-2xl px-4 py-12 sm:py-16">
+    <section class="order-result-card overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-900/5">
         <div class="bg-emerald-950 px-6 py-7 text-white sm:px-9">
             <p class="text-xs font-bold uppercase tracking-[.2em] text-emerald-200">Môi trường đồ án</p>
             <h1 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Mô phỏng thanh toán online</h1>
@@ -35,5 +35,5 @@
             <p class="mt-5 text-center text-xs text-slate-500">Liên kết demo có thời hạn. Nếu hết hạn, hãy quay lại checkout để tạo giao dịch mới.</p>
         </div>
     </section>
-</main>
+</div>
 @endsection

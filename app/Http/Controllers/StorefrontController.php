@@ -7,6 +7,7 @@ use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\Review;
 use App\Models\StockAlert;
+use App\Models\User;
 use App\Services\CloudinaryService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -25,7 +26,8 @@ class StorefrontController extends Controller
         return view('storefront.home', [
             'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->get(),
             'featuredProducts' => Product::query()->where('is_active', true)->with(['category', 'priceTiers'])->latest()->take(8)->get(),
-            'heroProducts' => $this->heroProducts(),
+            'heroPromotions' => Coupon::query()->promoted()->available()->latest()->orderByDesc('id')->take(5)->get(),
+            'showcaseProducts' => $this->showcaseProducts(),
         ]);
     }
 
@@ -41,7 +43,7 @@ class StorefrontController extends Controller
         return view('storefront.index', $this->listingData($request, $category));
     }
 
-    public function show(Product $product): View
+    public function show(Request $request, Product $product): View
     {
         abort_unless($product->is_active, 404);
 
@@ -58,7 +60,16 @@ class StorefrontController extends Controller
                 ->with(['category', 'priceTiers'])
                 ->take(4)
                 ->get(),
-            'reviews' => $product->reviews()->where('is_approved', true)->with('user')->latest()->take(8)->get(),
+            'reviews' => $product->reviews()
+                ->where(function (Builder $query) use ($request): void {
+                    $query->where('is_approved', true);
+
+                    if ($request->user()) {
+                        $query->orWhere('user_id', $request->user()->id);
+                    }
+                })
+                ->with('user')->latest()->orderByDesc('id')->take(8)->get(),
+            'canReview' => $request->user() && $this->hasPurchasedProduct($request->user(), $product),
         ]);
     }
 
@@ -102,21 +113,36 @@ class StorefrontController extends Controller
 
     public function review(Request $request, Product $product, CloudinaryService $cloudinary): RedirectResponse
     {
-        $data = $request->validate([
-            'rating' => ['required', 'numeric', 'in:1,1.5,2,2.5,3,3.5,4,4.5,5'],
-            'body' => ['nullable', 'string', 'max:2000'],
-            'images' => ['nullable', 'array', 'max:5'],
-            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:max_width=8000,max_height=8000'],
-            'video' => ['nullable', 'mimes:mp4,mov,webm', 'max:51200'],
-        ]);
+        abort_unless($product->is_active, 404);
+        $reviewUrl = route('products.show', $product).'#product-reviews';
 
-        $hasPurchased = $request->user()->orders()
-            ->where('status', 'completed')
-            ->whereHas('items', fn (Builder $query): Builder => $query->where('product_id', $product->id))
-            ->exists();
+        if (! $this->hasPurchasedProduct($request->user(), $product)) {
+            throw ValidationException::withMessages(['review' => 'Bạn cần hoàn tất đơn mua sản phẩm trước khi đánh giá.'])->redirectTo($reviewUrl);
+        }
 
-        if (! $hasPurchased) {
-            return back()->withErrors(['review' => 'Bạn cần hoàn tất đơn mua sản phẩm trước khi đánh giá.']);
+        try {
+            $data = $request->validate([
+                'rating' => ['required', 'numeric', 'in:1,1.5,2,2.5,3,3.5,4,4.5,5'],
+                'body' => ['nullable', 'string', 'max:2000'],
+                'images' => ['nullable', 'array', 'max:5'],
+                'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:max_width=8000,max_height=8000'],
+                'video' => ['nullable', 'file', 'mimes:mp4,mov,webm', 'max:51200'],
+            ], [
+                'rating.required' => 'Vui lòng chọn số sao cho đánh giá.',
+                'rating.in' => 'Số sao phải từ 1 đến 5, theo từng nửa sao.',
+                'body.max' => 'Nội dung đánh giá không được vượt quá 2.000 ký tự.',
+                'images.array' => 'Vui lòng chọn các tệp hình ảnh hợp lệ.',
+                'images.max' => 'Bạn chỉ có thể gửi tối đa 5 ảnh.',
+                'images.*.image' => 'Tệp ảnh phải là hình ảnh hợp lệ.',
+                'images.*.mimes' => 'Ảnh phải có định dạng JPG, PNG hoặc WebP.',
+                'images.*.max' => 'Mỗi ảnh không được vượt quá 4 MB.',
+                'images.*.dimensions' => 'Chiều rộng và chiều cao ảnh không được vượt quá 8.000 pixel.',
+                'video.file' => 'Vui lòng chọn tệp video hợp lệ.',
+                'video.mimes' => 'Video phải có định dạng MP4, MOV hoặc WebM.',
+                'video.max' => 'Video không được vượt quá 50 MB.',
+            ]);
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo($reviewUrl);
         }
 
         $uploadedImages = $request->file('images', []);
@@ -128,7 +154,7 @@ class StorefrontController extends Controller
             try {
                 $imageUrls[] = $cloudinary->uploadReviewImage($uploadedImage);
             } catch (RuntimeException $exception) {
-                throw ValidationException::withMessages(['images' => $exception->getMessage()]);
+                throw ValidationException::withMessages(['images' => $exception->getMessage()])->redirectTo($reviewUrl);
             }
         }
 
@@ -138,7 +164,7 @@ class StorefrontController extends Controller
             try {
                 $data['video_url'] = $cloudinary->uploadReviewVideo($request->file('video'));
             } catch (RuntimeException $exception) {
-                throw ValidationException::withMessages(['video' => $exception->getMessage()]);
+                throw ValidationException::withMessages(['video' => $exception->getMessage()])->redirectTo($reviewUrl);
             }
         }
 
@@ -149,7 +175,14 @@ class StorefrontController extends Controller
             'is_approved' => false,
         ]);
 
-        return back()->with('success', 'Đánh giá đã được gửi và đang chờ duyệt.');
+        return redirect()->to($reviewUrl)->with('review_success', 'Đánh giá đã được lưu và đang chờ duyệt.');
+    }
+
+    private function hasPurchasedProduct(User $user, Product $product): bool
+    {
+        return $user->orders()->where('status', 'completed')
+            ->whereHas('items', fn (Builder $query): Builder => $query->where('product_id', $product->id))
+            ->exists();
     }
 
     public function restock(Request $request, Product $product): RedirectResponse
@@ -246,6 +279,9 @@ class StorefrontController extends Controller
 
         return [
             'products' => $products,
+            'favoriteProductIds' => $request->user()?->favoriteProducts()
+                ->whereIn('products.id', $products->getCollection()->modelKeys())
+                ->pluck('products.id')->all() ?? [],
             'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->get(),
             'brands' => $filters,
             'voucher' => $voucher,
@@ -253,19 +289,22 @@ class StorefrontController extends Controller
             'specFilters' => $specFilters,
             'category' => $category,
             'term' => $term,
-            'heroProducts' => $this->heroProducts(),
         ];
     }
 
     /** @return EloquentCollection<int, Product> */
-    private function heroProducts(): EloquentCollection
+    private function showcaseProducts(): EloquentCollection
     {
         $skus = ['BOARD-ARDUINO-UNO-R3', 'BOARD-ESP32-DEVKIT', 'MOD-DHT22'];
 
         return Product::query()
             ->where('is_active', true)
-            ->whereIn('sku', $skus)
+            ->whereNotNull('image_url')
+            ->where('image_url', '!=', '')
+            ->with(['category', 'priceTiers'])
             ->orderByRaw('CASE sku WHEN ? THEN 0 WHEN ? THEN 1 WHEN ? THEN 2 ELSE 3 END', $skus)
-            ->get(['slug', 'sku', 'name', 'image_url']);
+            ->latest()
+            ->take(10)
+            ->get();
     }
 }

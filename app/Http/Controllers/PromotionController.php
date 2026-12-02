@@ -12,8 +12,12 @@ class PromotionController extends Controller
 {
     public function index(): View
     {
+        $promotions = Coupon::query()->promoted()->available()->latest()->orderByDesc('id')->get();
+
         return view('pages.promotions', [
-            'promotions' => Coupon::query()->promoted()->available()->orderBy('sort_order')->orderBy('id')->get(),
+            'promotions' => $promotions,
+            'latestPromotion' => $promotions->first(),
+            'remainingPromotions' => $promotions->skip(1)->values(),
         ]);
     }
 

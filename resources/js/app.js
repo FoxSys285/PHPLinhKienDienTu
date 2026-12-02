@@ -1,6 +1,13 @@
+import { initializePromotionCarousels } from './promotion-carousel';
+import { initializeMovingProducts } from './moving-products';
+import { initializeStorefrontExperience } from './storefront-experience';
+import { initializeCheckoutPromotions } from './checkout-promotions';
+import { initializeProductReviews } from './product-reviews';
+
 document.addEventListener('DOMContentLoaded', () => {
     const menuButton = document.querySelector('[data-menu-button]');
     const mobileMenu = document.querySelector('[data-mobile-menu]');
+    const categoryFlyout = document.querySelector('[data-category-flyout]');
 
     menuButton?.addEventListener('click', () => {
         if (!mobileMenu) {
@@ -13,86 +20,117 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && categoryFlyout?.open) {
+            categoryFlyout.open = false;
+            categoryFlyout.querySelector('summary')?.focus();
+        }
+
         if (event.key === 'Escape' && mobileMenu && !mobileMenu.classList.contains('hidden')) {
             mobileMenu.classList.add('hidden');
             menuButton?.setAttribute('aria-expanded', 'false');
+            menuButton?.setAttribute('aria-label', 'Mở menu');
             menuButton?.focus();
         }
     });
 
     document.addEventListener('click', (event) => {
+        if (categoryFlyout?.open && !categoryFlyout.contains(event.target)) {
+            categoryFlyout.open = false;
+        }
+
         if (mobileMenu && !mobileMenu.classList.contains('hidden') && !event.target.closest('[data-menu-button], [data-mobile-menu]')) {
             mobileMenu.classList.add('hidden');
             menuButton?.setAttribute('aria-expanded', 'false');
+            menuButton?.setAttribute('aria-label', 'Mở menu');
         }
     });
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const heroCarousel = document.querySelector('[data-hero-carousel]');
+    initializePromotionCarousels();
+    initializeMovingProducts();
+    initializeStorefrontExperience();
+    initializeCheckoutPromotions();
+    initializeProductReviews();
 
-    if (heroCarousel) {
-        const heroSlides = (heroCarousel.dataset.heroSlides ?? '').split('|').filter(Boolean);
-        const heroImage = heroCarousel.querySelector('[data-hero-image]');
-        const heroIndicators = [...heroCarousel.querySelectorAll('[data-hero-indicator]')];
+    const catalogFilterToggle = document.querySelector('[data-catalog-filter-toggle]');
+    const catalogFilterPanel = document.querySelector('[data-catalog-filter-panel]');
 
-        if (heroImage && heroSlides.length > 1) {
-            let activeSlide = 0;
-            let transitionTimeout;
-            let rotationInterval;
+    if (catalogFilterToggle && catalogFilterPanel) {
+        let filtersExpanded = [...new URLSearchParams(window.location.search)]
+            .some(([key, value]) => !['page', 'sort'].includes(key) && value !== '');
 
-            const showHeroSlide = (slideIndex) => {
-                const nextSlide = (slideIndex + heroSlides.length) % heroSlides.length;
+        const updateCatalogFilters = () => {
+            catalogFilterToggle.setAttribute('aria-expanded', String(filtersExpanded));
+            catalogFilterPanel.hidden = !filtersExpanded;
+        };
 
-                const updateHeroSlide = () => {
-                    activeSlide = nextSlide;
-                    heroImage.style.setProperty('--hero-slide-image', `url("${heroSlides[activeSlide]}")`);
-                    heroImage.classList.remove('opacity-0');
+        catalogFilterToggle.addEventListener('click', () => {
+            filtersExpanded = !filtersExpanded;
+            updateCatalogFilters();
+        });
+        updateCatalogFilters();
+    }
 
-                    heroIndicators.forEach((indicator, indicatorIndex) => {
-                        const isActive = indicatorIndex === activeSlide;
+    const favoriteButtons = document.querySelectorAll('[data-product-favorite-toggle]');
+    favoriteButtons.forEach((button) => {
+        button.addEventListener('click', async () => {
+            if (button.disabled) {
+                return;
+            }
 
-                        indicator.classList.toggle('w-5', isActive);
-                        indicator.classList.toggle('w-2', !isActive);
-                        indicator.classList.toggle('bg-white', isActive);
-                        indicator.classList.toggle('bg-white/45', !isActive);
-                        indicator.setAttribute('aria-pressed', String(isActive));
-                    });
-                };
+            const isFavorite = button.getAttribute('aria-pressed') === 'true';
+            const feedback = document.querySelector('[data-favorite-feedback]');
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
 
-                if (reducedMotion) {
-                    updateHeroSlide();
+            if (feedback) {
+                feedback.hidden = true;
+            }
 
+            try {
+                const response = await fetch(button.dataset.favoriteUrl, {
+                    method: isFavorite ? 'DELETE' : 'PUT',
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    },
+                });
+
+                if (response.status === 401 || response.status === 419) {
+                    window.location.assign(button.dataset.favoriteLoginUrl);
                     return;
                 }
 
-                heroImage.classList.add('opacity-0');
-                window.clearTimeout(transitionTimeout);
-                transitionTimeout = window.setTimeout(updateHeroSlide, 250);
-            };
+                if (!response.ok) {
+                    throw new Error('Favorite request failed');
+                }
 
-            const restartRotation = () => {
-                window.clearInterval(rotationInterval);
-                rotationInterval = window.setInterval(() => {
-                    showHeroSlide((activeSlide + 1) % heroSlides.length);
-                }, 3000);
-            };
+                const result = await response.json();
 
-            heroIndicators.forEach((indicator) => {
-                indicator.addEventListener('click', () => {
-                    showHeroSlide(Number(indicator.dataset.heroIndicator));
+                if (typeof result.is_favorite !== 'boolean') {
+                    throw new Error('Invalid favorite response');
+                }
 
-                    if (!reducedMotion) {
-                        restartRotation();
-                    }
-                });
-            });
+                const productName = button.dataset.productName ?? 'sản phẩm';
+                button.setAttribute('aria-pressed', String(result.is_favorite));
+                button.setAttribute('aria-label', `${result.is_favorite ? 'Bỏ' : 'Thêm'} ${productName} ${result.is_favorite ? 'khỏi' : 'vào'} yêu thích`);
 
-            if (!reducedMotion) {
-                restartRotation();
+                if (!result.is_favorite && document.querySelector('[data-favorites-page]')) {
+                    window.location.reload();
+                }
+            } catch {
+                if (feedback) {
+                    feedback.textContent = 'Chưa cập nhật được danh sách yêu thích. Vui lòng thử lại.';
+                    feedback.hidden = false;
+                }
+            } finally {
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
             }
-        }
-    }
+        });
+    });
 
     const stickyHeaders = document.querySelectorAll('[data-site-header]');
     let headerScrollFrame = 0;
@@ -109,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const revealScope = document.querySelector('[data-reveal-scope]');
 
-    if (revealScope && !reducedMotion && 'IntersectionObserver' in window) {
+    if (revealScope?.dataset.revealScope === 'admin' && !reducedMotion && 'IntersectionObserver' in window) {
         const revealSelector = revealScope.dataset.revealScope === 'admin'
             ? 'section[class*="rounded"], article[class*="rounded"], [data-reveal-item]'
             : '.store-hero, .home-glass-card, .product-card, .catalog-filter-panel, .catalog-results-panel, .product-image-panel, .product-info-panel, .product-detail-card, .cart-items-panel, .cart-order-summary, .auth-card, .promotion-offer-card, .support-topic-card, section[class*="rounded"], article[class*="rounded"], [data-reveal-item]';
@@ -323,11 +361,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         try {
-            if (!window.localStorage.getItem(guideKey)) {
+            if (guideVariant === 'admin' && !window.localStorage.getItem(guideKey)) {
                 window.setTimeout(startGuide, 850);
             }
         } catch {
-            window.setTimeout(startGuide, 850);
+            if (guideVariant === 'admin') {
+                window.setTimeout(startGuide, 850);
+            }
         }
     }
 
@@ -814,58 +854,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 document.addEventListener('DOMContentLoaded', () => {
-    const promotions = document.querySelector('[data-checkout-promotions]');
-    if (!promotions) {
-        return;
-    }
-    const input = promotions.querySelector('[name="coupon_code"]');
-    const button = promotions.querySelector('[data-apply-coupon]');
-    const error = promotions.querySelector('[data-coupon-error]');
-    const summary = promotions.querySelector('[data-promotion-summary]');
-    let requestVersion = 0;
-    const preview = async () => {
-        const version = ++requestVersion;
-        button.disabled = true;
-        error.textContent = '';
-        try {
-            const response = await fetch(promotions.dataset.previewUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                },
-                body: JSON.stringify({ coupon_code: input.value.trim() }),
-            });
-            const data = await response.json();
-            if (version !== requestVersion) {
-                return;
-            }
-            if (!response.ok) {
-                error.textContent = data.errors?.coupon_code?.[0] || data.message || 'Chưa thể kiểm tra ưu đãi.';
-                return;
-            }
-            summary.innerHTML = data.html;
-        } catch {
-            if (version === requestVersion) {
-                error.textContent = 'Không thể kiểm tra ưu đãi. Vui lòng thử lại.';
-            }
-        } finally {
-            if (version === requestVersion) {
-                button.disabled = false;
-            }
-        }
-    };
-    button.addEventListener('click', preview);
-    input.addEventListener('change', preview);
-    input.addEventListener('keydown', event => {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            preview();
-        }
-    });
-});
-document.addEventListener('DOMContentLoaded', () => {
     const preview = document.querySelector('[data-promotion-image-preview]');
     if (!preview) {
         return;
@@ -892,111 +880,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 document.addEventListener('DOMContentLoaded', () => {
-    const imageInput = document.querySelector('[data-review-images-input]');
-    const imagePreview = document.querySelector('[data-review-images-preview]');
-    const imageFeedback = document.querySelector('[data-review-images-feedback]');
-    const videoInput = document.querySelector('[data-review-video-input]');
-    const videoPreview = document.querySelector('[data-review-video-preview]');
-    const reviewForm = document.querySelector('[data-review-form]');
-    let imageObjectUrls = [];
-    let videoObjectUrl;
-
-    const clearImagePreviews = () => {
-        imageObjectUrls.forEach(objectUrl => URL.revokeObjectURL(objectUrl));
-        imageObjectUrls = [];
-        imagePreview?.replaceChildren();
-        imagePreview?.classList.add('hidden');
-    };
-
-    imageInput?.addEventListener('change', () => {
-        clearImagePreviews();
-
-        const selectedImages = Array.from(imageInput.files ?? []);
-
-        if (selectedImages.length > 5) {
-            imageInput.value = '';
-            imageFeedback.textContent = 'Bạn chỉ có thể chọn tối đa 5 ảnh.';
-            imageFeedback.classList.remove('hidden');
-
-            return;
-        }
-
-        if (selectedImages.length === 0) {
-            imageFeedback?.classList.add('hidden');
-
-            return;
-        }
-
-        imageFeedback.textContent = `Đã chọn ${selectedImages.length}/5 ảnh.`;
-        imageFeedback.classList.remove('hidden');
-        imagePreview.classList.remove('hidden');
-
-        selectedImages.forEach(file => {
-            const objectUrl = URL.createObjectURL(file);
-            const thumbnail = document.createElement('img');
-            const frame = document.createElement('span');
-
-            imageObjectUrls.push(objectUrl);
-            thumbnail.src = objectUrl;
-            thumbnail.alt = file.name;
-            thumbnail.className = 'aspect-square size-full rounded-md object-cover';
-            frame.className = 'overflow-hidden rounded-md ring-1 ring-slate-200';
-            frame.append(thumbnail);
-            imagePreview.append(frame);
-        });
-    });
-
-    videoInput?.addEventListener('change', () => {
-        if (!videoPreview) {
-            return;
-        }
-
-        if (videoObjectUrl) {
-            URL.revokeObjectURL(videoObjectUrl);
-            videoObjectUrl = undefined;
-        }
-
-        if (!videoInput.files?.[0]) {
-            videoPreview.pause();
-            videoPreview.removeAttribute('src');
-            videoPreview.load();
-            videoPreview.classList.add('hidden');
-
-            return;
-        }
-
-        videoObjectUrl = URL.createObjectURL(videoInput.files[0]);
-        videoPreview.src = videoObjectUrl;
-        videoPreview.classList.remove('hidden');
-    });
-
-    reviewForm?.addEventListener('reset', () => {
-        clearImagePreviews();
-        imageFeedback?.classList.add('hidden');
-
-        if (videoObjectUrl) {
-            URL.revokeObjectURL(videoObjectUrl);
-            videoObjectUrl = undefined;
-        }
-
-        videoPreview?.pause();
-        videoPreview?.removeAttribute('src');
-        videoPreview?.load();
-        videoPreview?.classList.add('hidden');
-    });
-
-    window.addEventListener('pagehide', () => {
-        clearImagePreviews();
-
-        if (videoObjectUrl) {
-            URL.revokeObjectURL(videoObjectUrl);
-        }
-    }, { once: true });
-});
-document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-copy-promotion-code]').forEach(button => {
         const label = button.querySelector('[data-copy-label]');
-        const status = document.querySelector('[data-copy-status]');
+        const slide = button.closest('[data-promotion-slide]');
+        const status = slide?.querySelector('[data-copy-status]') ?? document.querySelector('[data-copy-status]');
         button.addEventListener('click', async () => {
             button.disabled = true;
             try {
@@ -1004,15 +891,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw new Error('Clipboard unavailable');
                 }
                 await navigator.clipboard.writeText(button.dataset.copyPromotionCode);
-                label.textContent = 'Đã sao chép';
-                status.textContent = 'Đã sao chép mã ưu đãi. Bạn có thể dùng tại bước thanh toán.';
+                if (label) {
+                    label.textContent = 'Đã sao chép';
+                }
+                if (status) {
+                    status.textContent = 'Đã sao chép mã ưu đãi. Bạn có thể dùng tại bước thanh toán.';
+                }
                 window.setTimeout(() => {
-                    label.textContent = 'Sao chép mã';
+                    if (label) {
+                        label.textContent = 'Sao chép mã';
+                    }
                     button.disabled = false;
                 }, 2500);
             } catch {
-                status.textContent = 'Bạn có thể chọn mã bên trên và nhấn Ctrl+C để sao chép.';
-                const code = document.querySelector('[data-promotion-code]');
+                if (status) {
+                    status.textContent = 'Bạn có thể chọn mã bên trên và nhấn Ctrl+C để sao chép.';
+                }
+                const code = slide?.querySelector('[data-promotion-code]') ?? document.querySelector('[data-promotion-code]');
                 if (code) {
                     const range = document.createRange();
                     range.selectNodeContents(code);

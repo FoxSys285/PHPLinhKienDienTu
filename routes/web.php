@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountAddressController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\AuditLogController as AdminAuditLogController;
+use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
@@ -17,12 +18,15 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\FavoriteProductController;
 use App\Http\Controllers\MockShipmentController;
 use App\Http\Controllers\PayOSWebhookController;
 use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\StorefrontController;
 use App\Http\Controllers\ViettelPostWebhookController;
 use Illuminate\Support\Facades\Route;
+
+Route::redirect('/admin', '/quan-tri')->name('admin.shortcut');
 
 Route::get('/', [StorefrontController::class, 'home'])->name('home');
 Route::get('/san-pham', [StorefrontController::class, 'index'])->name('products.index');
@@ -41,6 +45,7 @@ Route::patch('/gio-hang/{item}', [CartController::class, 'update'])->name('cart.
 Route::delete('/gio-hang/{item}', [CartController::class, 'destroy'])->name('cart.destroy');
 
 Route::post('/thanh-toan/uu-dai', [CheckoutController::class, 'previewPromotion'])->middleware('throttle:30,1')->name('checkout.promotion');
+Route::get('/thanh-toan/uu-dai', [CheckoutController::class, 'availablePromotions'])->middleware('throttle:30,1')->name('checkout.promotions.index');
 Route::get('/thanh-toan', [CheckoutController::class, 'create'])->name('checkout.create');
 Route::post('/thanh-toan', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 Route::get('/thanh-toan/mo-phong/{token}', [CheckoutController::class, 'showMockPayment'])->middleware('throttle:30,1')->name('checkout.mock-payment.show');
@@ -69,6 +74,9 @@ Route::post('/dang-xuat', [AuthenticatedSessionController::class, 'destroy'])->m
 Route::middleware('auth')->prefix('tai-khoan')->name('account.')->group(function (): void {
     Route::get('/', [AccountController::class, 'index'])->name('index');
     Route::get('/don-hang', [AccountController::class, 'orderHistory'])->name('orders.index');
+    Route::get('/yeu-thich', [FavoriteProductController::class, 'index'])->name('favorites.index');
+    Route::put('/yeu-thich/{product}', [FavoriteProductController::class, 'store'])->name('favorites.store');
+    Route::delete('/yeu-thich/{product}', [FavoriteProductController::class, 'destroy'])->name('favorites.destroy');
     Route::get('/ho-so', [AccountController::class, 'edit'])->name('profile.edit');
     Route::put('/ho-so', [AccountController::class, 'update'])->name('profile.update');
     Route::patch('/ho-so/mat-khau', [AccountController::class, 'updatePassword'])->name('profile.password.update');
@@ -89,6 +97,11 @@ Route::post('/lien-he', [ContactController::class, 'store'])->middleware('thrott
 
 Route::prefix('quan-tri')->name('admin.')->middleware(['auth', 'staff'])->group(function (): void {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::resource('danh-muc', AdminCategoryController::class)
+        ->parameters(['danh-muc' => 'category'])
+        ->except('show')
+        ->names('categories')
+        ->middleware('staff:admin');
     Route::resource('san-pham', AdminProductController::class)
         ->parameters(['san-pham' => 'product'])
         ->except('show')

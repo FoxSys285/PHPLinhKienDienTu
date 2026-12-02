@@ -10,8 +10,8 @@
         'cancelled' => 'Đã hủy vận đơn',
     ];
 @endphp
-<main class="mx-auto max-w-3xl px-4 py-10 sm:py-14">
-    <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-900/5">
+<div class="shipment-page mx-auto max-w-3xl px-4 py-10 sm:py-14">
+    <section class="order-result-card overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-900/5">
         <div class="bg-indigo-950 px-6 py-7 text-white sm:px-9">
             <p class="text-xs font-bold uppercase tracking-[.2em] text-indigo-200">Viettel Post · Mô phỏng đồ án</p>
             <h1 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Tra cứu hành trình vận đơn</h1>
@@ -42,5 +42,5 @@
             <p class="mt-6 text-xs leading-5 text-slate-500">Trang tra cứu chỉ hiển thị mã đơn và dữ liệu vận chuyển. Thông tin khách hàng không được công khai tại đây.</p>
         </div>
     </section>
-</main>
+</div>
 @endsection

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['category_id', 'sku', 'mpn', 'name', 'slug', 'brand', 'description', 'specifications', 'image_url', 'datasheet_url', 'price', 'compare_at_price', 'stock', 'reserved_stock', 'minimum_stock', 'moq', 'pack_size', 'is_rohs', 'is_esd_sensitive', 'allow_backorder', 'backorder_eta', 'is_active'])]
 class Product extends Model
@@ -52,6 +53,33 @@ class Product extends Model
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
+    }
+
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function cartItems(): HasMany
+    {
+        return $this->hasMany(CartItem::class);
+    }
+
+    public function stockAlerts(): HasMany
+    {
+        return $this->hasMany(StockAlert::class);
+    }
+
+    public function hasDeletionDependencies(): bool
+    {
+        return $this->stock > 0
+            || $this->reserved_stock > 0
+            || $this->orderItems()->exists()
+            || $this->inventoryMovements()->exists()
+            || $this->reviews()->exists()
+            || $this->cartItems()->exists()
+            || $this->stockAlerts()->exists()
+            || DB::table('quotation_items')->where('product_id', $this->getKey())->exists();
     }
 
     public function availableStock(): int

@@ -14,6 +14,7 @@ class Review extends Model
         return [
             'rating' => 'decimal:1',
             'images' => 'array',
+            'is_approved' => 'boolean',
         ];
     }
 

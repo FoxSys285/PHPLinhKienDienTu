@@ -1,5 +1,17 @@
 @extends('layouts.store')
-@section('title','Đổi trả & bảo hành')
+
+@section('title', 'Đổi trả & bảo hành')
+
 @section('content')
-<article class="mx-auto max-w-3xl px-4 py-12"><p class="text-xs font-bold tracking-wide text-emerald-700">Hỗ trợ sau mua hàng</p><h1 class="mt-2 text-3xl font-bold tracking-tight text-emerald-950">Đổi trả & bảo hành</h1><p class="mt-3 text-sm leading-6 text-slate-600">Bạn có thể gửi yêu cầu từ trang chi tiết đơn hàng trong vòng 7 ngày kể từ ngày đặt. Nhân viên sẽ kiểm tra điều kiện và phản hồi hướng xử lý.</p><div class="mt-7 grid gap-4"><section class="rounded-lg border border-slate-200 bg-white p-5"><h2 class="font-bold text-emerald-950">Cách gửi yêu cầu</h2><ol class="mt-3 grid gap-2 text-sm leading-6 text-slate-600"><li>1. Đăng nhập và mở đơn hàng đã hoàn tất.</li><li>2. Chọn lý do, gửi mô tả và ảnh/video minh chứng nếu có.</li><li>3. Chờ nhân viên xác nhận hướng gửi hàng và thời gian xử lý.</li></ol></section><section class="rounded-lg border border-amber-200 bg-amber-50 p-5"><h2 class="font-bold text-amber-950">Điều kiện cần lưu ý</h2><p class="mt-2 text-sm leading-6 text-amber-950/80">Theo chính sách BA, linh kiện đã mở niêm phong, đã hàn, đã qua sử dụng hoặc hư hỏng do ESD/sử dụng sai có thể không đủ điều kiện đổi trả, trừ trường hợp lỗi nhà sản xuất được xác minh. Bảo hành tùy chính sách từng nhóm sản phẩm.</p><p class="mt-2 text-xs leading-5 text-amber-900/70">Thời hạn và ngoại lệ cụ thể cần được cửa hàng xác nhận trước khi áp dụng chính thức.</p></section></div></article>
+<div class="policy-page mx-auto max-w-7xl px-4 py-12">
+    <header class="content-page-header" data-enter><p class="store-kicker">Hỗ trợ sau mua hàng</p><h1>Đổi trả & bảo hành</h1><p>Bạn có thể gửi yêu cầu từ trang chi tiết đơn hàng trong vòng 7 ngày kể từ ngày đặt. Nhân viên sẽ kiểm tra điều kiện và phản hồi hướng xử lý.</p></header>
+    <div class="policy-layout">
+        <x-policy-navigation />
+        <article class="policy-content">
+            <section><h2>Cách gửi yêu cầu</h2><ol><li>Đăng nhập và mở đơn hàng đã hoàn tất.</li><li>Chọn lý do, gửi mô tả và ảnh/video minh chứng nếu có.</li><li>Chờ nhân viên xác nhận hướng gửi hàng và thời gian xử lý.</li></ol><p><a href="{{ route('account.orders.index') }}">Mở danh sách đơn hàng →</a></p></section>
+            <section class="policy-notice"><h2>Điều kiện cần lưu ý</h2><p>Theo chính sách BA, linh kiện đã mở niêm phong, đã hàn, đã qua sử dụng hoặc hư hỏng do ESD/sử dụng sai có thể không đủ điều kiện đổi trả, trừ trường hợp lỗi nhà sản xuất được xác minh. Bảo hành tùy chính sách từng nhóm sản phẩm.</p><p>Thời hạn và ngoại lệ cụ thể cần được cửa hàng xác nhận trước khi áp dụng chính thức.</p></section>
+            <section><h2>Cần kiểm tra điều kiện bảo hành?</h2><p><a href="{{ route('pages.contact') }}">Gửi yêu cầu hỗ trợ</a> kèm mã đơn hàng và mã linh kiện để cửa hàng kiểm tra.</p></section>
+        </article>
+    </div>
+</div>
 @endsection

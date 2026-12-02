@@ -143,7 +143,7 @@ class VoucherProductFilterTest extends TestCase
         return [
             'paused' => [['is_active' => false]],
             'expired' => [['expires_at' => '2000-01-01']],
-            'scheduled' => [['starts_at' => '2099-01-01']],
+            'scheduled' => [['starts_at' => '2037-01-01']],
             'exhausted' => [['usage_limit' => 1, 'used_count' => 1]],
         ];
     }

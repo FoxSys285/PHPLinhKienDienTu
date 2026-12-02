@@ -8,12 +8,68 @@ use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\PromotionSeeder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class StorefrontFeaturesTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_promotions_page_features_the_newest_program_in_its_own_row(): void
+    {
+        $newest = Coupon::factory()->create([
+            'title' => 'Newest program',
+            'created_at' => now(),
+            'sort_order' => 99,
+        ]);
+        $older = Coupon::factory()->create([
+            'title' => 'Earlier program',
+            'created_at' => now()->subDay(),
+            'sort_order' => 0,
+        ]);
+
+        $response = $this->get(route('pages.promotions'));
+
+        $response->assertOk()
+            ->assertViewHas('latestPromotion', fn (Coupon $promotion): bool => $promotion->is($newest))
+            ->assertViewHas('remainingPromotions', fn (Collection $promotions): bool => $promotions->modelKeys() === [$older->id])
+            ->assertSeeInOrder(['Newest program', 'Các chương trình khuyến mãi khác', 'Earlier program']);
+    }
+
+    public function test_promotions_created_at_the_same_time_use_the_newer_record_first(): void
+    {
+        $this->freezeTime();
+        $older = Coupon::factory()->create();
+        $newer = Coupon::factory()->create();
+
+        $this->get(route('pages.promotions'))->assertOk()
+            ->assertViewHas('latestPromotion', fn (Coupon $promotion): bool => $promotion->is($newer))
+            ->assertViewHas('remainingPromotions', fn (Collection $promotions): bool => $promotions->modelKeys() === [$older->id]);
+    }
+
+    public function test_latest_promotion_is_selected_only_from_published_available_programs(): void
+    {
+        $available = Coupon::factory()->create(['created_at' => now()->subDay()]);
+        Coupon::factory()->create(['is_active' => false]);
+        Coupon::factory()->create(['expires_at' => now()->subHour()]);
+        Coupon::factory()->create(['starts_at' => now()->addDay()]);
+        Coupon::factory()->create(['usage_limit' => 1, 'used_count' => 1]);
+        Coupon::factory()->create(['slug' => null]);
+
+        $this->get(route('pages.promotions'))->assertOk()
+            ->assertViewHas('latestPromotion', fn (Coupon $promotion): bool => $promotion->is($available))
+            ->assertViewHas('remainingPromotions', fn (Collection $promotions): bool => $promotions->isEmpty())
+            ->assertDontSee('Các chương trình khuyến mãi khác');
+    }
+
+    public function test_promotions_page_without_available_programs_shows_the_empty_state(): void
+    {
+        $this->get(route('pages.promotions'))->assertOk()
+            ->assertViewHas('latestPromotion', null)
+            ->assertSee('Các ưu đãi mới đang được chuẩn bị')
+            ->assertDontSee('promotion-card--featured', false);
+    }
 
     public function test_promotion_detail_shows_only_products_from_its_category(): void
     {

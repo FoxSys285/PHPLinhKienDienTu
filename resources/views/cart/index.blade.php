@@ -3,10 +3,12 @@
 @section('title', 'Giỏ hàng của bạn')
 
 @section('content')
-<div class="cart-page mx-auto max-w-7xl px-4 py-8 sm:py-10">
-    <header class="mb-6 sm:mb-8">
-        <p class="text-xs font-bold uppercase tracking-[.18em] text-blue-700">Đơn hàng của bạn</p>
-        <h1 class="mt-1 text-3xl font-extrabold tracking-tight text-[#102653]">Giỏ hàng</h1>
+<div class="cart-page mx-auto max-w-7xl px-4 py-8 lg:py-10">
+    <x-store-shopping-steps :step="1" />
+    <header class="mb-6 lg:mb-8">
+        <div><p class="store-kicker">Đơn hàng của bạn</p>
+        <h1 class="mt-1 text-3xl font-extrabold tracking-tight text-[#102653]">Giỏ hàng</h1></div>
+        <p class="text-sm text-slate-500">{{ $cart->items->count() }} sản phẩm trong giỏ</p>
     </header>
 
     @if($cart->items->isEmpty())
@@ -17,18 +19,33 @@
             <h2 class="mt-4 text-xl font-bold text-[#102653]">Chưa có linh kiện trong giỏ</h2>
             <p class="mt-1 text-sm text-slate-500">Tìm sản phẩm theo mã hoặc duyệt danh mục để bắt đầu.</p>
             <a href="{{ route('products.index') }}" class="cart-primary-action mt-5 inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white">Khám phá sản phẩm <span aria-hidden="true">→</span></a>
+            <nav class="cart-empty-categories" aria-label="Gợi ý danh mục">
+                @foreach(($navCategories ?? collect())->take(4) as $suggestedCategory)
+                    <a href="{{ route('categories.show', $suggestedCategory) }}">{{ $suggestedCategory->name }}</a>
+                @endforeach
+            </nav>
         </section>
     @else
+        @if(config('store.free_shipping_threshold') > 0)
+            <div class="cart-shipping-notice">
+                @if($subtotal < config('store.free_shipping_threshold'))
+                    Mua thêm <strong>{{ number_format(config('store.free_shipping_threshold') - $subtotal, 0, ',', '.') }}₫</strong> để được miễn phí giao hàng tiêu chuẩn.
+                @else
+                    Đơn hàng của bạn đã đạt mức <strong>miễn phí giao hàng tiêu chuẩn</strong>.
+                @endif
+                <progress value="{{ min($subtotal, config('store.free_shipping_threshold')) }}" max="{{ config('store.free_shipping_threshold') }}" aria-label="Tiến độ đạt mức miễn phí giao hàng"></progress>
+            </div>
+        @endif
 
-        <div class="cart-layout grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
+        <div class="cart-layout grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
             <section class="cart-items-panel overflow-hidden rounded-3xl border border-white/80 bg-white/50 shadow-[0_14px_36px_rgba(55,91,169,.1)] backdrop-blur-xl" aria-label="Sản phẩm trong giỏ">
-                <div class="hidden grid-cols-[minmax(0,1fr)_120px_135px_120px_40px] gap-3 border-b border-white/70 bg-white/35 px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:grid">
+                <div class="hidden grid-cols-[minmax(0,1fr)_120px_135px_120px_40px] gap-3 border-b border-white/70 bg-white/35 px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 lg:grid">
                     <span>Sản phẩm</span><span class="text-center">Số lượng</span><span class="text-right">Đơn giá</span><span class="text-right">Thành tiền</span><span></span>
                 </div>
 
                 @foreach($cart->items as $item)
                     @if($item->product)
-                        <article class="cart-line-item grid grid-cols-1 gap-4 border-b border-white/70 p-4 last:border-0 sm:grid-cols-[minmax(0,1fr)_120px_135px_120px_40px] sm:items-center sm:gap-3 sm:px-5">
+                        <article class="cart-line-item grid grid-cols-1 gap-4 border-b border-white/70 p-4 last:border-0 lg:grid-cols-[minmax(0,1fr)_120px_135px_120px_40px] lg:items-center lg:gap-3 lg:px-5">
                             <a href="{{ route('products.show', $item->product) }}" class="flex min-w-0 items-center gap-3">
                                 @if($item->product->image_url)
                                     <span class="cart-item-thumbnail grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/80 bg-white/55 p-1.5">
@@ -44,16 +61,16 @@
                                 </span>
                             </a>
 
-                            <form action="{{ route('cart.update', $item) }}" method="POST" class="flex items-center justify-between gap-3 sm:justify-center">
+                            <form action="{{ route('cart.update', $item) }}" method="POST" class="flex items-center justify-between gap-3 lg:justify-center">
                                 @csrf
                                 @method('PATCH')
-                                <label class="text-xs font-semibold text-slate-500 sm:sr-only">Số lượng</label>
-                                <input type="number" name="quantity" min="{{ $item->product->moq }}" step="{{ $item->product->pack_size }}" value="{{ $item->quantity }}" class="cart-quantity-input w-24 rounded-xl border border-white/80 bg-white/65 px-2 py-2 text-center text-sm font-bold text-[#102653]" onchange="this.form.requestSubmit()">
-                                <button class="text-xs font-bold text-blue-700 hover:underline sm:hidden">Cập nhật</button>
+                                <label class="text-xs font-semibold text-slate-500 lg:sr-only">Số lượng</label>
+                                <input aria-label="Số lượng {{ $item->product->name }}" type="number" name="quantity" min="{{ $item->product->moq }}" step="{{ $item->product->pack_size }}" value="{{ $item->quantity }}" class="cart-quantity-input w-24 rounded-xl border border-white/80 bg-white/65 px-2 py-2 text-center text-sm font-bold text-[#102653]" onchange="this.form.requestSubmit()">
+                                <button class="text-xs font-bold text-blue-700 hover:underline lg:hidden">Cập nhật</button>
                             </form>
 
-                            <div class="flex justify-between text-sm text-slate-600 sm:block sm:text-right"><span class="text-xs text-slate-500 sm:hidden">Đơn giá</span><span>{{ number_format($item->product->priceFor((int) $item->quantity), 0, ',', '.') }}₫</span></div>
-                            <div class="flex justify-between text-sm font-bold text-[#102653] sm:block sm:text-right"><span class="text-xs font-semibold text-slate-500 sm:hidden">Thành tiền</span><span>{{ number_format($item->product->priceFor((int) $item->quantity) * $item->quantity, 0, ',', '.') }}₫</span></div>
+                            <div class="flex justify-between text-sm text-slate-600 lg:block lg:text-right"><span class="text-xs text-slate-500 lg:hidden">Đơn giá</span><span>{{ number_format($item->product->priceFor((int) $item->quantity), 0, ',', '.') }}₫</span></div>
+                            <div class="flex justify-between text-sm font-bold text-[#102653] lg:block lg:text-right"><span class="text-xs font-semibold text-slate-500 lg:hidden">Thành tiền</span><span>{{ number_format($item->product->priceFor((int) $item->quantity) * $item->quantity, 0, ',', '.') }}₫</span></div>
 
                             <form action="{{ route('cart.destroy', $item) }}" method="POST" class="justify-self-end">
                                 @csrf
@@ -67,7 +84,7 @@
                 @endforeach
             </section>
 
-            <aside class="cart-order-summary rounded-3xl border border-white/80 bg-white/55 p-5 shadow-[0_14px_36px_rgba(55,91,169,.12)] backdrop-blur-xl sm:p-6">
+            <aside class="cart-order-summary rounded-3xl border border-white/80 bg-white/55 p-5 shadow-[0_14px_36px_rgba(55,91,169,.12)] backdrop-blur-xl lg:p-6">
                 <h2 class="text-lg font-extrabold text-[#102653]">Tóm tắt đơn hàng</h2>
                 <div class="mt-5 grid gap-3 text-sm">
                     <div class="flex justify-between text-slate-600"><span>Tạm tính</span><span>{{ number_format($subtotal, 0, ',', '.') }}₫</span></div>

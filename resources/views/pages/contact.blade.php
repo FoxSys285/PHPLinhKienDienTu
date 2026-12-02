@@ -4,9 +4,9 @@
 
 @section('content')
 <div class="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-12">
-    <section class="overflow-hidden rounded-[2rem] border border-blue-100 bg-white shadow-[0_20px_60px_rgba(26,50,94,.1)]">
+    <section class="contact-shell overflow-hidden rounded-[2rem] border border-blue-100 bg-white shadow-[0_20px_60px_rgba(26,50,94,.1)]">
         <div class="grid lg:grid-cols-[.78fr_1.22fr]">
-            <div class="relative isolate overflow-hidden bg-gradient-to-br from-[#102448] via-[#173b72] to-[#3154a2] p-6 text-white sm:p-10 lg:p-12">
+            <div class="contact-intro relative isolate overflow-hidden bg-gradient-to-br from-[#102448] via-[#173b72] to-[#3154a2] p-6 text-white sm:p-10 lg:p-12">
                 <div class="absolute -bottom-16 -right-16 size-64 rounded-full border-[36px] border-white/5"></div>
                 <div class="relative">
                     <span class="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-cyan-100">Hỗ trợ từ cửa hàng</span>
@@ -39,7 +39,7 @@
                     <label class="grid gap-1.5 text-xs font-bold text-slate-700 sm:col-span-2">Số điện thoại<input type="tel" name="phone" value="{{ old('phone') }}" autocomplete="tel" maxlength="30" class="rounded-xl border-slate-200 px-3.5 py-3 text-sm font-normal focus:border-blue-500 focus:ring-blue-500" placeholder="09xx xxx xxx">@error('phone')<span class="text-xs font-medium text-rose-600">{{ $message }}</span>@enderror</label>
                     <label class="grid gap-1.5 text-xs font-bold text-slate-700 sm:col-span-2">Chủ đề *<input name="subject" value="{{ old('subject', $subject) }}" required maxlength="120" class="rounded-xl border-slate-200 px-3.5 py-3 text-sm font-normal focus:border-blue-500 focus:ring-blue-500" placeholder="Ví dụ: hỗ trợ sản phẩm">@error('subject')<span class="text-xs font-medium text-rose-600">{{ $message }}</span>@enderror</label>
                     <label class="grid gap-1.5 text-xs font-bold text-slate-700 sm:col-span-2">Nội dung yêu cầu *<textarea name="message" rows="5" required minlength="10" maxlength="5000" class="resize-y rounded-xl border-slate-200 px-3.5 py-3 text-sm font-normal focus:border-blue-500 focus:ring-blue-500" placeholder="Mã linh kiện, số lượng hoặc nội dung bạn cần hỗ trợ...">{{ old('message') }}</textarea>@error('message')<span class="text-xs font-medium text-rose-600">{{ $message }}</span>@enderror</label>
-                    <div class="flex flex-wrap items-center justify-between gap-3 sm:col-span-2"><p class="text-xs text-slate-500">Yêu cầu được lưu trong khu vực quản trị để cửa hàng xử lý.</p><button type="submit" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#173b72] px-5 text-sm font-extrabold text-white shadow-lg shadow-blue-950/15 transition hover:-translate-y-0.5 hover:bg-blue-900">Gửi yêu cầu <span aria-hidden="true">→</span></button></div>
+                    <div class="flex flex-wrap items-center justify-between gap-3 sm:col-span-2"><p class="text-xs text-slate-500">Cửa hàng sẽ phản hồi qua thông tin liên hệ bạn cung cấp.</p><button type="submit" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#173b72] px-5 text-sm font-extrabold text-white shadow-lg shadow-blue-950/15 transition hover:-translate-y-0.5 hover:bg-blue-900">Gửi yêu cầu <span aria-hidden="true">→</span></button></div>
                 </form>
             </div>
         </div>

@@ -16,7 +16,8 @@
                 <p class="mt-4 text-sm leading-6 text-blue-100">Đăng nhập để quản lý đơn hàng và tiếp tục dự án của bạn.</p>
                 <div class="mt-6 flex flex-wrap gap-2"><span class="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px]">Theo dõi đơn hàng</span><span class="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px]">Lưu địa chỉ giao hàng</span></div>
             </div>
-            <span class="relative z-10 text-xs text-blue-100/80">Đồng hành cùng cộng đồng maker và kỹ sư.</span>
+            <img src="{{ asset('images/home-promotion-tools.webp') }}" alt="Linh kiện cho dự án điện tử" class="auth-promo-image relative z-10" width="400" height="200" loading="lazy" decoding="async">
+            <span class="relative z-10 mt-4 text-xs text-blue-100/80">Đồng hành cùng cộng đồng maker và kỹ sư.</span>
         </aside>
 
         <section class="auth-card p-6 sm:p-9 lg:p-10" aria-labelledby="login-heading">
@@ -27,8 +28,8 @@
 
             <form method="POST" action="{{ route('login') }}" class="mt-7 grid gap-4">
                 @csrf
-                <label class="grid gap-1.5 text-xs font-bold text-slate-600">Email hoặc số điện thoại<input required autofocus name="login" value="{{ old('login') }}" autocomplete="username" placeholder="ban@email.com" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal"></label>
-                <label class="grid gap-1.5 text-xs font-bold text-slate-600">Mật khẩu<input required type="password" name="password" autocomplete="current-password" placeholder="Nhập mật khẩu" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal"></label>
+                <label class="grid gap-1.5 text-xs font-bold text-slate-600">Email hoặc số điện thoại<input required autofocus name="login" value="{{ old('login') }}" autocomplete="username" placeholder="ban@email.com" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal">@error('login')<span data-field-error class="store-field-error">{{ $message }}</span>@enderror</label>
+                <label class="grid gap-1.5 text-xs font-bold text-slate-600">Mật khẩu<input required type="password" name="password" autocomplete="current-password" placeholder="Nhập mật khẩu" class="rounded-xl border-slate-200 px-3 py-3 text-sm font-normal">@error('password')<span data-field-error class="store-field-error">{{ $message }}</span>@enderror</label>
                 <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
                     <label class="flex items-center gap-2 text-slate-500"><input type="checkbox" name="remember" value="1" class="rounded border-slate-300 text-blue-700"> Ghi nhớ đăng nhập</label>
                     <a href="{{ route('password.request') }}" class="font-bold text-blue-800 hover:underline">Quên mật khẩu?</a>
