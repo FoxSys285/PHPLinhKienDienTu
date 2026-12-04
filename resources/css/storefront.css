@@ -1,3 +1,118 @@
+@media (hover: hover) and (pointer: fine) {
+    body.storefront.space-cursor-enabled,
+    body.storefront.space-cursor-enabled :is(a, button, summary, [role='button'], [role='option'], label) {
+        cursor: none;
+    }
+
+    body.storefront.space-cursor-enabled :is(input, textarea) {
+        cursor: text;
+    }
+
+    .space-cursor {
+        --cursor-x: -100px;
+        --cursor-y: -100px;
+        --ship-angle: 0deg;
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 9999;
+        width: 54px;
+        height: 58px;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate3d(calc(var(--cursor-x) - 27px), calc(var(--cursor-y) - 29px), 0);
+        transition: opacity 120ms ease;
+        will-change: transform;
+    }
+
+    .space-cursor.is-visible {
+        opacity: 1;
+    }
+
+    .space-cursor-ship {
+        position: absolute;
+        inset: 3px;
+        display: grid;
+        place-items: center;
+        filter: drop-shadow(0 5px 7px rgb(79 7 28 / 26%));
+        transform: rotate(var(--ship-angle)) scale(.9);
+        transition: transform 90ms linear, scale 220ms cubic-bezier(.2, .8, .2, 1), filter 220ms ease;
+        will-change: transform;
+    }
+
+    .space-cursor-ship svg {
+        width: 52px;
+        height: 58px;
+        overflow: visible;
+    }
+
+    .space-cursor-flame {
+        transform-box: fill-box;
+        transform-origin: center top;
+        animation: space-cursor-thrust 420ms ease-in-out infinite alternate;
+    }
+
+    .space-cursor.is-hovering .space-cursor-ship {
+        scale: 1.42;
+        filter: drop-shadow(0 0 11px rgb(80 177 255 / 70%));
+    }
+
+    .space-cursor.is-hovering .space-cursor-flame {
+        animation-duration: 150ms;
+        transform: scaleY(1.9);
+    }
+
+    .space-cursor-flame-core {
+        transform-box: fill-box;
+        transform-origin: center top;
+        animation: space-cursor-thrust-core 260ms ease-in-out infinite alternate;
+    }
+
+    .space-cursor.is-hovering .space-cursor-flame-core {
+        animation-duration: 110ms;
+        transform: scaleY(1.68);
+    }
+
+    .space-cursor.is-pressed .space-cursor-ship {
+        scale: 1.18;
+        filter: drop-shadow(0 0 15px rgb(255 181 71 / 84%));
+    }
+
+    .space-cursor-trail {
+        --trail-index: 0;
+        --trail-x: -100px;
+        --trail-y: -100px;
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 9998;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        pointer-events: none;
+        opacity: 0;
+        background: rgb(113 196 255 / calc(.78 - (var(--trail-index) * .09)));
+        box-shadow: 0 0 9px rgb(113 196 255 / 72%);
+        transform: translate3d(calc(var(--trail-x) - 2.5px), calc(var(--trail-y) - 2.5px), 0) scale(calc(1 - (var(--trail-index) * .09)));
+        transition: opacity 180ms ease;
+        will-change: transform;
+    }
+
+    .space-cursor-trail.is-visible {
+        opacity: .8;
+    }
+}
+
+@keyframes space-cursor-thrust {
+    from { opacity: .68; }
+    to { opacity: 1; }
+}
+
+@keyframes space-cursor-thrust-core {
+    from { opacity: .75; }
+    to { opacity: 1; }
+}
+
 :root body.storefront {
     --store-ink: #122340;
     --store-shadow: 0 8px 32px rgb(24 55 105 / 6%);

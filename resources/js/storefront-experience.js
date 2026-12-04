@@ -5,6 +5,114 @@ export function initializeStorefrontExperience() {
         return;
     }
 
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    if (finePointer.matches && !reducedMotion.matches) {
+        const cursor = document.createElement('div');
+        cursor.className = 'space-cursor';
+        cursor.setAttribute('aria-hidden', 'true');
+        cursor.innerHTML = `
+            <span class="space-cursor-ship">
+                <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                    <path d="M24 3c5.2 7 7.8 13.8 7.8 20.5 0 7.1-3.3 13.8-7.8 18.5-4.5-4.7-7.8-11.4-7.8-18.5C16.2 16.8 18.8 10 24 3Z" fill="#f8fbff"/>
+                    <path d="M16.5 24.5 7 30l1.8-9.2 8-2.3m14.7 5.9L41 30l-1.8-9.2-8-2.3" fill="#9bd6ff"/>
+                    <path d="M18.8 31.2 15 38l9-3.2 9 3.2-3.8-6.8" fill="#3186ff"/>
+                    <circle cx="24" cy="20" r="5" fill="#10283e" stroke="#77ddff" stroke-width="1"/>
+                    <circle cx="22.2" cy="19.4" r=".9" fill="#f8fbff"/>
+                    <circle cx="25.8" cy="19.4" r=".9" fill="#f8fbff"/>
+                    <path d="M22.3 21.5q1.7 1.7 3.4 0" stroke="#9bd6ff" stroke-width=".8" stroke-linecap="round"/>
+                    <circle cx="19.8" cy="21.4" r="1" fill="#ff8998"/>
+                    <circle cx="28.2" cy="21.4" r="1" fill="#ff8998"/>
+                    <path class="space-cursor-flame" d="m20.8 41 3.2 6.2 3.2-6.2" fill="#ffb547"/>
+                    <path class="space-cursor-flame-core" d="m22.7 40.8 1.3 6.5 1.3-6.5" fill="#fff1a6"/>
+                </svg>
+            </span>
+        `;
+        document.body.append(cursor);
+
+        const trail = [];
+        for (let index = 0; index < 7; index++) {
+            const particle = document.createElement('span');
+            particle.className = 'space-cursor-trail';
+            particle.style.setProperty('--trail-index', String(index));
+            document.body.append(particle);
+            trail.push(particle);
+        }
+
+        let pointerX = window.innerWidth / 2;
+        let pointerY = window.innerHeight / 2;
+        let shipX = pointerX;
+        let shipY = pointerY;
+        let previousX = pointerX;
+        let previousY = pointerY;
+        let cursorVisible = false;
+        let animationFrame = 0;
+
+        const updateCursor = () => {
+            shipX += (pointerX - shipX) * 0.22;
+            shipY += (pointerY - shipY) * 0.22;
+
+            const velocityX = pointerX - previousX;
+            const velocityY = pointerY - previousY;
+            const angle = Math.atan2(velocityY, velocityX) * 180 / Math.PI + 90;
+            const moving = Math.abs(velocityX) + Math.abs(velocityY) > 0.2;
+
+            cursor.style.setProperty('--cursor-x', `${shipX}px`);
+            cursor.style.setProperty('--cursor-y', `${shipY}px`);
+            cursor.style.setProperty('--ship-angle', `${moving ? angle : 0}deg`);
+
+            let lagX = shipX;
+            let lagY = shipY;
+            trail.forEach((particle, index) => {
+                const targetX = index === 0 ? shipX : lagX;
+                const targetY = index === 0 ? shipY : lagY;
+                const offset = (index + 1) * 2.4;
+                particle.style.setProperty('--trail-x', `${targetX - velocityX * offset}px`);
+                particle.style.setProperty('--trail-y', `${targetY - velocityY * offset}px`);
+                lagX += (targetX - lagX) * 0.28;
+                lagY += (targetY - lagY) * 0.28;
+            });
+
+            previousX = pointerX;
+            previousY = pointerY;
+            animationFrame = window.requestAnimationFrame(updateCursor);
+        };
+
+        document.addEventListener('pointermove', (event) => {
+            pointerX = event.clientX;
+            pointerY = event.clientY;
+
+            if (!cursorVisible) {
+                cursorVisible = true;
+                cursor.classList.add('is-visible');
+                trail.forEach((particle) => particle.classList.add('is-visible'));
+            }
+
+            const interactive = event.target.closest('a, button, summary, [role="button"], [role="option"], label');
+            cursor.classList.toggle('is-hovering', Boolean(interactive));
+        }, { passive: true });
+
+        document.addEventListener('pointerdown', () => cursor.classList.add('is-pressed'));
+        document.addEventListener('pointerup', () => cursor.classList.remove('is-pressed'));
+        document.documentElement.addEventListener('mouseleave', () => {
+            cursorVisible = false;
+            cursor.classList.remove('is-visible');
+            trail.forEach((particle) => particle.classList.remove('is-visible'));
+        });
+
+        storefront.classList.add('space-cursor-enabled');
+        animationFrame = window.requestAnimationFrame(updateCursor);
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                window.cancelAnimationFrame(animationFrame);
+            } else {
+                animationFrame = window.requestAnimationFrame(updateCursor);
+            }
+        });
+    }
+
     storefront.querySelectorAll('main input[type="password"]').forEach((input, index) => {
         const wrapper = document.createElement('span');
         wrapper.className = 'store-password-control';
