@@ -3,54 +3,15 @@ export function initializeMovingProducts() {
         const viewport = section.querySelector('[data-marquee-viewport]');
         const track = section.querySelector('[data-marquee-track]');
         const group = section.querySelector('[data-marquee-group]');
-        const progressIndicators = [...section.querySelectorAll('[data-marquee-indicator]')];
-
         if (!viewport || !track || !group || group.children.length < 2) {
             return;
         }
 
         let isOnscreen = true;
         let isTouching = false;
-        let progressInterval = 0;
-
-        const updateProgress = () => {
-            window.clearInterval(progressInterval);
-            progressInterval = 0;
-
-            if (section.dataset.marqueePaused === 'true' || getComputedStyle(track).animationPlayState !== 'running') {
-                return;
-            }
-
-            const updateIndicators = () => {
-                if (getComputedStyle(track).animationPlayState !== 'running') {
-                    window.clearInterval(progressInterval);
-                    progressInterval = 0;
-                    return;
-                }
-
-                const animation = track.getAnimations()[0];
-                const duration = animation?.effect?.getTiming().duration;
-                const currentTime = animation?.currentTime;
-
-                if (typeof duration === 'number' && duration > 0 && typeof currentTime === 'number' && progressIndicators.length > 0) {
-                    const activeIndex = Math.min(progressIndicators.length - 1, Math.floor((currentTime % duration) / duration * progressIndicators.length));
-
-                    progressIndicators.forEach((indicator, index) => {
-                        indicator.dataset.active = String(index === activeIndex);
-                    });
-                }
-            };
-
-            updateIndicators();
-
-            if (getComputedStyle(track).animationPlayState === 'running') {
-                progressInterval = window.setInterval(updateIndicators, 500);
-            }
-        };
 
         const updatePlayback = () => {
             section.dataset.marqueePaused = String(!isOnscreen || document.hidden || isTouching);
-            updateProgress();
         };
 
         const updateTrack = () => {
@@ -93,10 +54,6 @@ export function initializeMovingProducts() {
         };
         viewport.addEventListener('touchend', stopTouching, { passive: true });
         viewport.addEventListener('touchcancel', stopTouching, { passive: true });
-        viewport.addEventListener('pointerenter', updateProgress);
-        viewport.addEventListener('pointerleave', updateProgress);
-        viewport.addEventListener('focusin', updateProgress);
-        viewport.addEventListener('focusout', () => window.requestAnimationFrame(updateProgress));
         document.addEventListener('visibilitychange', updatePlayback);
 
         if ('ResizeObserver' in window) {

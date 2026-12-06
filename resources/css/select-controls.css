@@ -1,0 +1,132 @@
+select:not([multiple]):not([size]) {
+    min-height: 42px;
+    padding: 9px 42px 9px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 11px;
+    background-color: #fff;
+    color: #1e3556;
+    font-family: inherit;
+    line-height: 1.25;
+    box-shadow: 0 1px 2px rgb(23 37 84 / 5%);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+select:not([multiple]):not([size]):hover:not(:disabled) {
+    border-color: #9fb5d2;
+}
+
+select:not([multiple]):not([size]):focus-visible {
+    border-color: #3b82f6;
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(59 130 246 / 14%), 0 1px 2px rgb(23 37 84 / 5%);
+}
+
+select:not([multiple]):not([size]):disabled {
+    cursor: not-allowed;
+    background-color: #f1f5f9;
+    color: #64748b;
+}
+
+select:not([multiple]):not([size]) option {
+    background-color: #fff;
+    color: #1e3556;
+}
+
+select:not([multiple]):not([size]) option:checked {
+    background-color: #eaf2ff;
+    color: #174a91;
+    font-weight: 600;
+}
+
+select:not([multiple]):not([size]) option:disabled {
+    color: #94a3b8;
+}
+
+.catalog-sort-form select:not([multiple]):not([size]) {
+    min-height: 46px;
+    padding: 0 20px 0 0;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    color: #0b2862;
+    box-shadow: none;
+}
+
+@supports (appearance: base-select) {
+    select:not([multiple]):not([size]),
+    select:not([multiple]):not([size])::picker(select) {
+        appearance: base-select;
+    }
+
+    select:not([multiple]):not([size])::picker(select) {
+        max-block-size: min(20rem, 45vh);
+        overflow-y: auto;
+        margin-block-start: 7px;
+        padding: 6px;
+        border: 1px solid #d8e1ee;
+        border-radius: 14px;
+        background-color: #fff;
+        box-shadow: 0 16px 38px rgb(23 37 84 / 16%);
+    }
+
+    select:not([multiple]):not([size]) option {
+        display: flex;
+        min-block-size: 40px;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: 9px;
+        background-color: transparent;
+        cursor: pointer;
+        transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    select:not([multiple]):not([size]) option:not(:checked):hover,
+    select:not([multiple]):not([size]) option:not(:checked):focus {
+        background-color: #f3f7ff;
+        color: #174a91;
+    }
+
+    select:not([multiple]):not([size]) option:checked {
+        background-color: #eaf2ff;
+        color: #174a91;
+        font-weight: 600;
+    }
+
+    select:not([multiple]):not([size]) option:disabled {
+        cursor: not-allowed;
+    }
+
+    select:not([multiple]):not([size]) option::checkmark {
+        order: 1;
+        margin-inline-start: auto;
+        color: #2563eb;
+    }
+
+    select:not([multiple]):not([size])::picker-icon {
+        color: #64748b;
+        transition: rotate 160ms ease;
+    }
+
+    select:not([multiple]):not([size]):open::picker-icon {
+        rotate: 180deg;
+    }
+
+    .catalog-sort-form select:not([multiple]):not([size])::picker-icon {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .catalog-sort-form select:not([multiple]):not([size]) {
+        min-height: 42px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    select:not([multiple]):not([size]),
+    select:not([multiple]):not([size]) option,
+    select:not([multiple]):not([size])::picker-icon {
+        transition: none;
+    }
+}

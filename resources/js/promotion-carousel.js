@@ -11,6 +11,8 @@ export function initializePromotionCarousels() {
         const previousButton = carousel.querySelector('[data-promotion-previous]');
         const nextButton = carousel.querySelector('[data-promotion-next]');
         const status = carousel.querySelector('[data-promotion-carousel-status]');
+        const promotionTitle = carousel.querySelector('[data-home-promotion-title]');
+        const promotionDescription = carousel.querySelector('[data-home-promotion-description]');
         const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
         let activeIndex = 0;
         let rotationTimer;
@@ -46,6 +48,14 @@ export function initializePromotionCarousels() {
             });
 
             activeIndex = nextIndex;
+
+            if (promotionTitle) {
+                promotionTitle.textContent = slides[activeIndex].dataset.promotionTitle ?? '';
+            }
+
+            if (promotionDescription) {
+                promotionDescription.textContent = slides[activeIndex].dataset.promotionDescription ?? '';
+            }
 
             if (announce && status) {
                 status.textContent = slides[activeIndex].getAttribute('aria-label');

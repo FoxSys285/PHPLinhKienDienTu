@@ -1,6 +1,7 @@
 import { initializePromotionCarousels } from './promotion-carousel';
 import { initializeMovingProducts } from './moving-products';
 import { initializeStorefrontExperience } from './storefront-experience';
+import { initializeStorefrontInteractions } from './storefront-interactions';
 import { initializeCheckoutPromotions } from './checkout-promotions';
 import { initializeProductReviews } from './product-reviews';
 
@@ -49,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initializePromotionCarousels();
     initializeMovingProducts();
+    initializeStorefrontInteractions();
     initializeStorefrontExperience();
     initializeCheckoutPromotions();
     initializeProductReviews();
@@ -227,7 +229,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('submit', (event) => {
         const form = event.target;
 
-        if (!(form instanceof HTMLFormElement) || form.dataset.skipLoading !== undefined || form.target === '_blank' || form.method.toLowerCase() === 'get') {
+        if (event.defaultPrevented || !(form instanceof HTMLFormElement) || form.dataset.skipLoading !== undefined || form.target === '_blank' || form.method.toLowerCase() === 'get') {
             return;
         }
 

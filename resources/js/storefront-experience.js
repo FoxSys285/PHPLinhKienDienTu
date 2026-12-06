@@ -8,7 +8,7 @@ export function initializeStorefrontExperience() {
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-    if (finePointer.matches && !reducedMotion.matches) {
+    if (finePointer.matches) {
         const cursor = document.createElement('div');
         cursor.className = 'space-cursor';
         cursor.setAttribute('aria-hidden', 'true');
@@ -48,8 +48,14 @@ export function initializeStorefrontExperience() {
         let previousY = pointerY;
         let cursorVisible = false;
         let animationFrame = 0;
+        const cursorAllowed = () => !document.hidden && finePointer.matches && !reducedMotion.matches && storefront.dataset.storeMotion !== 'reduced';
 
         const updateCursor = () => {
+            animationFrame = 0;
+            if (!cursorAllowed() || !cursorVisible) {
+                return;
+            }
+
             shipX += (pointerX - shipX) * 0.22;
             shipY += (pointerY - shipY) * 0.22;
 
@@ -76,10 +82,16 @@ export function initializeStorefrontExperience() {
 
             previousX = pointerX;
             previousY = pointerY;
-            animationFrame = window.requestAnimationFrame(updateCursor);
+            if (Math.abs(pointerX - shipX) + Math.abs(pointerY - shipY) > 0.2 || moving) {
+                animationFrame = window.requestAnimationFrame(updateCursor);
+            }
         };
 
         document.addEventListener('pointermove', (event) => {
+            if (!cursorAllowed() || event.pointerType !== 'mouse') {
+                return;
+            }
+
             pointerX = event.clientX;
             pointerY = event.clientY;
 
@@ -91,6 +103,9 @@ export function initializeStorefrontExperience() {
 
             const interactive = event.target.closest('a, button, summary, [role="button"], [role="option"], label');
             cursor.classList.toggle('is-hovering', Boolean(interactive));
+            if (!animationFrame) {
+                animationFrame = window.requestAnimationFrame(updateCursor);
+            }
         }, { passive: true });
 
         document.addEventListener('pointerdown', () => cursor.classList.add('is-pressed'));
@@ -99,18 +114,24 @@ export function initializeStorefrontExperience() {
             cursorVisible = false;
             cursor.classList.remove('is-visible');
             trail.forEach((particle) => particle.classList.remove('is-visible'));
+            window.cancelAnimationFrame(animationFrame);
+            animationFrame = 0;
         });
 
-        storefront.classList.add('space-cursor-enabled');
-        animationFrame = window.requestAnimationFrame(updateCursor);
-
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) {
-                window.cancelAnimationFrame(animationFrame);
-            } else {
+        const updateCursorAvailability = () => {
+            window.cancelAnimationFrame(animationFrame);
+            animationFrame = 0;
+            storefront.classList.toggle('space-cursor-enabled', cursorAllowed());
+            if (cursorAllowed() && cursorVisible) {
                 animationFrame = window.requestAnimationFrame(updateCursor);
             }
-        });
+        };
+
+        document.addEventListener('visibilitychange', updateCursorAvailability);
+        document.addEventListener('storefront:motion-change', updateCursorAvailability);
+        finePointer.addEventListener('change', updateCursorAvailability);
+        reducedMotion.addEventListener('change', updateCursorAvailability);
+        updateCursorAvailability();
     }
 
     storefront.querySelectorAll('main input[type="password"]').forEach((input, index) => {

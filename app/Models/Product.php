@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
-#[Fillable(['category_id', 'sku', 'mpn', 'name', 'slug', 'brand', 'description', 'specifications', 'image_url', 'datasheet_url', 'price', 'compare_at_price', 'stock', 'reserved_stock', 'minimum_stock', 'moq', 'pack_size', 'is_rohs', 'is_esd_sensitive', 'allow_backorder', 'backorder_eta', 'is_active'])]
+#[Fillable(['category_id', 'sku', 'mpn', 'name', 'slug', 'brand', 'description', 'specifications', 'image_url', 'datasheet_url', 'price', 'cost_price', 'compare_at_price', 'stock', 'reserved_stock', 'minimum_stock', 'moq', 'pack_size', 'is_rohs', 'is_esd_sensitive', 'allow_backorder', 'backorder_eta', 'is_active'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -26,6 +26,7 @@ class Product extends Model
         return [
             'specifications' => 'array',
             'price' => 'decimal:2',
+            'cost_price' => 'decimal:2',
             'compare_at_price' => 'decimal:2',
             'is_rohs' => 'boolean',
             'is_esd_sensitive' => 'boolean',

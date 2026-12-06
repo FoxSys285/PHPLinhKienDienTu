@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,7 +30,7 @@ class CartController extends Controller
         ])->withCookie($this->cartCookie($cart));
     }
 
-    public function store(Request $request, Product $product): RedirectResponse
+    public function store(Request $request, Product $product): JsonResponse|RedirectResponse
     {
         $validated = $request->validate(['quantity' => ['required', 'integer', 'min:1', 'max:1000000']]);
         abort_unless($product->is_active, 404);
@@ -39,10 +40,18 @@ class CartController extends Controller
         $quantity = (int) $validated['quantity'] + (int) ($existing?->quantity ?? 0);
 
         if ($quantity < $product->moq || $quantity % max(1, $product->pack_size) !== 0) {
+            if ($request->expectsJson()) {
+                return response()->json(['errors' => ['quantity' => ["Số lượng phải từ {$product->moq} và theo bội số {$product->pack_size}."]]], 422)->withCookie($this->cartCookie($cart));
+            }
+
             return back()->withErrors(['quantity' => "Số lượng phải từ {$product->moq} và theo bội số {$product->pack_size}."])->withCookie($this->cartCookie($cart));
         }
 
         if (! $product->allow_backorder && $quantity > $product->availableStock()) {
+            if ($request->expectsJson()) {
+                return response()->json(['errors' => ['quantity' => ['Số lượng vượt quá tồn kho khả dụng.']]], 422)->withCookie($this->cartCookie($cart));
+            }
+
             return back()->withErrors(['quantity' => 'Số lượng vượt quá tồn kho khả dụng.'])->withCookie($this->cartCookie($cart));
         }
 
@@ -50,6 +59,14 @@ class CartController extends Controller
             ['product_id' => $product->id],
             ['quantity' => $quantity],
         );
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Đã thêm sản phẩm vào giỏ hàng.',
+                'cart_count' => (int) $cart->items()->sum('quantity'),
+                'cart_url' => route('cart.index'),
+            ])->withCookie($this->cartCookie($cart));
+        }
 
         return redirect()->route('cart.index')->with('success', 'Đã thêm sản phẩm vào giỏ hàng.')->withCookie($this->cartCookie($cart));
     }

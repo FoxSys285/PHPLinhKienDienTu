@@ -101,6 +101,7 @@ class InventoryController extends Controller
         $data = $request->validate([
             'type' => ['required', 'in:in,adjustment'],
             'quantity' => ['required', 'integer', 'between:-1000000,1000000', 'not_in:0'],
+            'unit_cost' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'supplier' => ['nullable', 'string', 'max:255'],
             'lot_number' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:1000'],
@@ -117,25 +118,40 @@ class InventoryController extends Controller
         DB::transaction(function () use ($request, $product, $data, $quantity, $auditLogs, &$notifySubscribers): void {
             $lockedProduct = Product::query()->lockForUpdate()->findOrFail($product->id);
             $oldStock = $lockedProduct->stock;
+            $oldCostPrice = $lockedProduct->cost_price;
             $stockChange = $data['type'] === 'in' ? abs($quantity) : $quantity;
             $newStock = $lockedProduct->stock + $stockChange;
+            $inboundUnitCost = $data['type'] === 'in'
+                ? (isset($data['unit_cost']) ? (float) $data['unit_cost'] : ($lockedProduct->cost_price !== null ? (float) $lockedProduct->cost_price : null))
+                : null;
+            $movementUnitCost = $data['type'] === 'in' ? $inboundUnitCost : $lockedProduct->cost_price;
 
             if ($newStock < $lockedProduct->reserved_stock) {
                 throw ValidationException::withMessages(['quantity' => 'Tồn kho không thể thấp hơn số lượng đang giữ cho đơn hàng.']);
             }
 
-            $lockedProduct->update(['stock' => $newStock]);
+            $updates = ['stock' => $newStock];
+            if ($inboundUnitCost !== null && $data['type'] === 'in' && ($oldStock === 0 || $lockedProduct->cost_price !== null)) {
+                $currentCost = (float) ($lockedProduct->cost_price ?? 0);
+                $weightedAverageCost = $oldStock === 0
+                    ? $inboundUnitCost
+                    : (($oldStock * $currentCost) + (abs($stockChange) * $inboundUnitCost)) / $newStock;
+                $updates['cost_price'] = round($weightedAverageCost, 2);
+            }
+
+            $lockedProduct->update($updates);
             $notifySubscribers = $newStock > $oldStock && $lockedProduct->availableStock() > 0;
             $note = trim(implode(' · ', array_filter([$data['supplier'] ?? null, $data['note'] ?? null])));
             $lockedProduct->inventoryMovements()->create([
                 'user_id' => $request->user()->id,
                 'type' => $data['type'],
                 'quantity' => $stockChange,
+                'unit_cost' => $movementUnitCost,
                 'reference' => 'INV-'.now()->format('ymd-His'),
                 'lot_number' => $data['lot_number'] ?? null,
                 'note' => $note !== '' ? $note : null,
             ]);
-            $auditLogs->record('inventory.updated', $lockedProduct, ['stock' => $oldStock], ['stock' => $newStock, 'movement' => $stockChange], $request->user());
+            $auditLogs->record('inventory.updated', $lockedProduct, ['stock' => $oldStock, 'cost_price' => $oldCostPrice], ['stock' => $newStock, 'cost_price' => $lockedProduct->cost_price, 'unit_cost' => $movementUnitCost, 'movement' => $stockChange], $request->user());
         });
 
         if ($notifySubscribers) {

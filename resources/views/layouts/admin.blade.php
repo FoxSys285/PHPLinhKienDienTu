@@ -83,18 +83,10 @@
         @endif
 
         <main class="admin-main min-h-screen px-4 py-6 sm:px-6 md:py-8 lg:px-9" data-reveal-scope="admin">@yield('content')</main>
-        @if(request()->routeIs('admin.dashboard'))
-            <div data-guide-root data-guide-variant="admin"></div>
-        @endif
         @if(auth()->user()->role === 'warehouse')
             <a href="{{ route('admin.inventory.index') }}" class="admin-quick-action" aria-label="Mở kiểm kê kho">
                 <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h18v14H3zM7 7V4h10v3M7 11h10m-10 4h6"/></svg>
                 <span>Kiểm kê kho</span>
-            </a>
-        @elseif(in_array(auth()->user()->role, ['admin', 'sales'], true))
-            <a href="{{ route('admin.products.create') }}" class="admin-quick-action" aria-label="Thêm sản phẩm">
-                <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg>
-                <span>Thêm sản phẩm</span>
             </a>
         @endif
     </div>

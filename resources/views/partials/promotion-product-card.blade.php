@@ -23,7 +23,7 @@
             <strong class="text-sm font-black tracking-tight text-blue-600 sm:text-lg">{{ number_format($unitPrice, 0, ',', '.') }}₫</strong>
         </div>
     </a>
-    <form action="{{ route('cart.store', $product) }}" method="POST" class="mt-3">
+    <form action="{{ route('cart.store', $product) }}" method="POST" data-cart-add data-product-name="{{ $product->name }}" class="mt-3">
         @csrf
         <input type="hidden" name="quantity" value="{{ $product->moq }}">
         <button @disabled($available === 0 && ! $product->allow_backorder) class="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#008aff] to-blue-700 px-2 py-2 text-[11px] font-bold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 sm:text-xs">

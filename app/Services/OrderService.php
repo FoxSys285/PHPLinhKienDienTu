@@ -374,6 +374,7 @@ class OrderService
                         'user_id' => $intent->user_id,
                         'type' => 'out',
                         'quantity' => -$line['quantity'],
+                        'unit_cost' => $product->cost_price,
                         'reference' => $order->order_number,
                         'note' => 'Xuất kho cho đơn đã thanh toán qua PayOS.',
                     ]);
@@ -561,6 +562,7 @@ class OrderService
                             'user_id' => $staff?->id,
                             'type' => 'out',
                             'quantity' => -$item->quantity,
+                            'unit_cost' => $product->cost_price,
                             'reference' => $order->order_number,
                             'note' => 'Xuất kho khi xác nhận đơn hàng.',
                         ]);
@@ -614,6 +616,7 @@ class OrderService
                         'user_id' => $actor?->id,
                         'type' => 'in',
                         'quantity' => $item->quantity,
+                        'unit_cost' => $product->cost_price,
                         'reference' => $order->order_number,
                         'note' => 'Nhập lại kho do hủy đơn trước khi người bán xác nhận.',
                     ]);

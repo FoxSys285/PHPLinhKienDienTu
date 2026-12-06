@@ -1,6 +1,6 @@
 @extends('layouts.store')
 
-@section('title', $product->name.' · '.$product->sku)
+@section('title', $product->name)
 
 @push('meta')
 <meta name="description" content="{{ Str::limit(strip_tags($product->description), 155) }}">
@@ -15,23 +15,22 @@
         <a href="{{ route('home') }}" class="hover:text-emerald-900">Trang chủ</a><span>/</span>
         <a href="{{ route('products.index') }}" class="hover:text-emerald-900">Sản phẩm</a>
         @if($product->category)<span>/</span><a href="{{ route('categories.show', $product->category) }}" class="hover:text-emerald-900">{{ $product->category->name }}</a>@endif
-        <span>/</span><span class="font-mono text-slate-700">{{ $product->sku }}</span>
+        <span>/</span><span class="truncate text-slate-700" aria-current="page">{{ $product->name }}</span>
     </nav>
 
     <div class="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10">
         <div class="product-image-panel relative grid min-h-[320px] place-items-center overflow-hidden rounded-lg border border-slate-200 bg-white sm:min-h-[440px]">
             @if($product->image_url)
                 <img src="{{ $product->image_url }}" alt="{{ $product->name }}" data-product-image decoding="async" fetchpriority="high" class="size-full max-h-[500px] object-contain p-8 sm:p-12">
-                <div data-product-image-fallback hidden class="product-image-placeholder"><x-category-icon :slug="$product->category?->slug ?? ''" size="size-20" /><strong>{{ $product->sku }}</strong><span>Ảnh sản phẩm tạm thời không tải được.</span></div>
+                <div data-product-image-fallback hidden class="product-image-placeholder"><x-category-icon :slug="$product->category?->slug ?? ''" size="size-20" /><strong>{{ $product->name }}</strong><span>Ảnh sản phẩm tạm thời không tải được.</span></div>
             @else
-                <div class="product-image-placeholder"><x-category-icon :slug="$product->category?->slug ?? ''" size="size-20" /><strong>{{ $product->sku }}</strong><span>Ảnh sản phẩm đang được cập nhật.</span></div>
+                <div class="product-image-placeholder"><x-category-icon :slug="$product->category?->slug ?? ''" size="size-20" /><strong>{{ $product->name }}</strong><span>Ảnh sản phẩm đang được cập nhật.</span></div>
             @endif
         </div>
 
         <div class="product-info-panel flex flex-col">
-            <p class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ $product->brand ?: 'Linh kiện điện tử' }}@if($product->mpn)<span class="px-1">·</span>MPN {{ $product->mpn }}@endif</p>
-            <h1 class="mt-2 text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl">{{ $product->name }}</h1>
-            <p class="mt-2 font-mono text-xs text-slate-500">SKU: {{ $product->sku }}</p>
+            <h1 class="text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl">{{ $product->name }}</h1>
+            @if($product->brand)<p class="mt-2 text-sm text-slate-500">Thương hiệu: <span class="font-medium text-slate-700">{{ $product->brand }}</span></p>@endif
 
             <div class="product-price-row mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-y border-slate-200 py-4">
                 <span data-product-price class="text-2xl font-bold text-slate-900">{{ number_format((float) $displayPrice, 0, ',', '.') }}₫</span>
@@ -43,12 +42,10 @@
 
             <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                 <span class="font-medium {{ $available > 0 ? 'text-emerald-800' : 'text-slate-500' }}">{{ $available > 0 ? 'Còn hàng · '.$available.'+' : ($product->allow_backorder ? 'Có thể đặt trước' : 'Tạm hết hàng') }}</span>
-                <span class="text-slate-500">MOQ {{ $product->moq }} · Bội số {{ $product->pack_size }}</span>
-                @if($product->is_rohs)<span class="text-slate-500">RoHS</span>@endif
                 @if($product->is_esd_sensitive)<span class="text-slate-500">Đóng gói chống tĩnh điện</span>@endif
             </div>
 
-            <form action="{{ route('cart.store', $product) }}" method="POST" class="product-buy-form mt-5 flex flex-wrap items-end gap-3" data-tier-prices="{{ $product->priceTiers->map(fn ($tier) => ['min' => $tier->minimum_quantity, 'max' => $tier->maximum_quantity, 'price' => (float) $tier->unit_price])->toJson() }}" data-base-price="{{ (float) $displayPrice }}">
+            <form action="{{ route('cart.store', $product) }}" method="POST" data-cart-add data-product-name="{{ $product->name }}" class="product-buy-form mt-5 flex flex-wrap items-end gap-3" data-tier-prices="{{ $product->priceTiers->map(fn ($tier) => ['min' => $tier->minimum_quantity, 'max' => $tier->maximum_quantity, 'price' => (float) $tier->unit_price])->toJson() }}" data-base-price="{{ (float) $displayPrice }}">
                 @csrf
                 <label class="grid gap-1.5 text-xs font-semibold text-slate-600">Số lượng<input type="number" name="quantity" value="{{ $product->moq }}" min="{{ $product->moq }}" step="{{ $product->pack_size }}" data-quantity-input class="w-32 rounded-md border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-100"></label>
                 <button @disabled($available === 0 && ! $product->allow_backorder) class="min-h-[42px] flex-1 rounded-md bg-emerald-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-300">{{ $available === 0 && ! $product->allow_backorder ? 'Tạm hết hàng' : 'Thêm vào giỏ' }}</button>

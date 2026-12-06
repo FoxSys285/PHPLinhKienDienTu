@@ -24,7 +24,6 @@ class StorefrontController extends Controller
     public function home(): View
     {
         return view('storefront.home', [
-            'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->get(),
             'featuredProducts' => Product::query()->where('is_active', true)->with(['category', 'priceTiers'])->latest()->take(8)->get(),
             'heroPromotions' => Coupon::query()->promoted()->available()->latest()->orderByDesc('id')->take(5)->get(),
             'showcaseProducts' => $this->showcaseProducts(),

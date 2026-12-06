@@ -20,15 +20,6 @@
         <a href="{{ route('pages.contact') }}"><span class="home-service-number">04</span><span><strong>Hỗ trợ chọn linh kiện</strong><small>Gửi yêu cầu cho cửa hàng</small></span><span aria-hidden="true">↗</span></a>
     </section>
 
-    <section class="home-section" data-guide-target="featured-categories" aria-labelledby="category-heading">
-        <div class="store-section-heading"><div><p class="store-kicker">Bắt đầu từ danh mục</p><h2 id="category-heading">Bạn đang tìm linh kiện gì?</h2></div><a class="store-section-link" href="{{ route('products.index') }}">Tất cả sản phẩm <span aria-hidden="true">↗</span></a></div>
-        <div class="home-category-grid">
-            @foreach($categories as $category)
-                <a href="{{ route('categories.show', $category) }}" class="home-category-tile"><span class="home-category-symbol"><x-category-icon :slug="$category->slug" size="size-8" /></span><span>{{ $category->name }}</span><span class="home-category-arrow" aria-hidden="true">↗</span></a>
-            @endforeach
-        </div>
-    </section>
-
     <section id="featured-products" class="home-section" aria-labelledby="featured-heading">
         <div class="store-section-heading"><div><p class="store-kicker">Dành cho dự án tiếp theo</p><h2 id="featured-heading">Linh kiện mới lên kệ</h2></div><a class="store-section-link" href="{{ route('products.index') }}">Xem cửa hàng <span aria-hidden="true">↗</span></a></div>
         <div class="store-product-grid">

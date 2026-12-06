@@ -1,6 +1,7 @@
 @props(['heroPromotions' => collect()])
 
 @php($featuredPromotions = $heroPromotions->take(4))
+@php($featuredPromotion = $featuredPromotions->first())
 
 <section {{ $attributes->merge(['class' => 'store-hero home-promotion-hero']) }} data-enter @if($featuredPromotions->count() > 1) data-promotion-carousel @endif aria-label="Ưu đãi linh kiện điện tử" aria-roledescription="băng chuyền">
     <p class="sr-only">Chương trình khuyến mãi linh kiện điện tử</p>
@@ -13,8 +14,13 @@
                 <span class="home-promotion-maker-arrow" aria-hidden="true">→</span>
             </a>
 
-            <h1 class="home-promotion-title"><span>Săn ưu đãi linh kiện</span><span><em>Giá tốt</em> mỗi ngày</span></h1>
-            <p class="home-promotion-description">Mua linh kiện dễ dàng – Tiết kiệm hơn – Sáng tạo không giới hạn</p>
+            @if ($featuredPromotion)
+                <h1 class="home-promotion-title"><span><em data-home-promotion-title>{{ $featuredPromotion->title }}</em></span></h1>
+                <p class="home-promotion-description" data-home-promotion-description>{{ $featuredPromotion->description }}</p>
+            @else
+                <h1 class="home-promotion-title"><span>Săn ưu đãi linh kiện</span><span><em>Giá tốt</em> mỗi ngày</span></h1>
+                <p class="home-promotion-description">Mua linh kiện dễ dàng – Tiết kiệm hơn – Sáng tạo không giới hạn</p>
+            @endif
 
             <ul class="home-promotion-benefits" aria-label="Lợi ích mua hàng">
                 <li>
@@ -42,7 +48,7 @@
 
         <div class="home-promotion-stage">
             @forelse($featuredPromotions as $promotion)
-                <article data-promotion-slide @if(! $loop->first) hidden inert @endif class="home-promotion-slide" role="group" aria-roledescription="trang chiếu" aria-label="{{ $loop->iteration }} / {{ $loop->count }}: {{ $promotion->title }}">
+                <article data-promotion-slide data-promotion-title="{{ $promotion->title }}" data-promotion-description="{{ $promotion->description }}" @if(! $loop->first) hidden inert @endif class="home-promotion-slide" role="group" aria-roledescription="trang chiếu" aria-label="{{ $loop->iteration }} / {{ $loop->count }}: {{ $promotion->title }}">
                     <div class="home-promotion-art">
                         <a href="{{ route('promotions.show', $promotion->slug) }}" class="home-promotion-art-link" aria-label="Xem chương trình {{ $promotion->title }}">
                             <img src="{{ $promotion->image_url }}" alt="Hình ảnh chương trình {{ $promotion->title }}" data-product-image width="900" height="600" @if($loop->first) fetchpriority="high" @else loading="lazy" @endif decoding="async">

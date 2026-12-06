@@ -73,12 +73,13 @@ class ProductController extends Controller
                     'user_id' => $request->user()->id,
                     'type' => 'opening',
                     'quantity' => $product->stock,
+                    'unit_cost' => $product->cost_price,
                     'reference' => 'OPEN-'.$product->sku,
                     'note' => 'Tồn kho ban đầu khi tạo sản phẩm.',
                 ]);
             }
 
-            $auditLogs->record('product.created', $product, null, ['sku' => $product->sku, 'price' => $product->price, 'stock' => $product->stock], $request->user());
+            $auditLogs->record('product.created', $product, null, ['sku' => $product->sku, 'price' => $product->price, 'cost_price' => $product->cost_price, 'stock' => $product->stock], $request->user());
         });
 
         return redirect()->route('admin.products.index')->with('success', 'Sản phẩm đã được tạo.');
@@ -98,7 +99,7 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product, AuditLogService $auditLogs): RedirectResponse
     {
-        $oldValues = $product->only(['sku', 'price', 'stock', 'is_active']);
+        $oldValues = $product->only(['sku', 'price', 'cost_price', 'stock', 'is_active']);
         $data = $this->validatedData($request, $product);
         $tiers = $data['tiers'] ?? [];
         unset($data['tiers']);
@@ -118,6 +119,7 @@ class ProductController extends Controller
                     'user_id' => $request->user()->id,
                     'type' => 'adjustment',
                     'quantity' => $stockDifference,
+                    'unit_cost' => $product->cost_price,
                     'reference' => 'ADJ-'.now()->format('ymd-His'),
                     'note' => 'Điều chỉnh tồn kho từ màn hình sản phẩm.',
                 ]);
@@ -125,7 +127,7 @@ class ProductController extends Controller
 
             $product->priceTiers()->where('price_group', 'retail')->delete();
             $this->savePriceTiers($product, $tiers);
-            $auditLogs->record('product.updated', $product, $oldValues, $product->only(['sku', 'price', 'stock', 'is_active']), $request->user());
+            $auditLogs->record('product.updated', $product, $oldValues, $product->only(['sku', 'price', 'cost_price', 'stock', 'is_active']), $request->user());
         });
 
         if ($oldValues['is_active'] && ! $product->is_active) {
@@ -144,7 +146,7 @@ class ProductController extends Controller
                 return false;
             }
 
-            $auditLogs->record('product.deleted', $lockedProduct, $lockedProduct->only(['sku', 'name', 'price', 'stock', 'is_active']), null, $request->user());
+            $auditLogs->record('product.deleted', $lockedProduct, $lockedProduct->only(['sku', 'name', 'price', 'cost_price', 'stock', 'is_active']), null, $request->user());
             $lockedProduct->delete();
 
             return true;
@@ -172,6 +174,7 @@ class ProductController extends Controller
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'datasheet_url' => ['nullable', 'string', 'url:http,https', 'max:2048'],
             'price' => ['required', 'numeric', 'min:0', 'max:9999999999'],
+            'cost_price' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'compare_at_price' => ['nullable', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
             'minimum_stock' => ['required', 'integer', 'min:0'],

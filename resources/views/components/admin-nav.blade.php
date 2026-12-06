@@ -1,6 +1,7 @@
 @php
     $navigationItems = [
         ['route' => 'admin.dashboard', 'active' => 'admin.dashboard', 'label' => 'Tổng quan', 'roles' => ['admin', 'sales', 'warehouse', 'accountant'], 'icon' => 'dashboard'],
+        ['route' => 'admin.reports.index', 'active' => 'admin.reports.*', 'label' => 'Thống kê & Báo cáo', 'roles' => ['admin'], 'icon' => 'reports'],
         ['route' => 'admin.orders.index', 'active' => 'admin.orders.*', 'label' => 'Đơn hàng', 'roles' => ['admin', 'sales', 'warehouse', 'accountant'], 'icon' => 'orders'],
         ['route' => 'admin.products.index', 'active' => 'admin.products.*', 'label' => 'Sản phẩm', 'roles' => ['admin', 'sales'], 'icon' => 'products'],
         ['route' => 'admin.categories.index', 'active' => 'admin.categories.*', 'label' => 'Danh mục', 'roles' => ['admin'], 'icon' => 'categories'],
@@ -24,6 +25,9 @@
                 @switch($item['icon'])
                     @case('dashboard')
                         <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                        @break
+                    @case('reports')
+                        <path d="M4 20V10m5 10V4m5 16v-7m5 7V7M2 20h20"/>
                         @break
                     @case('orders')
                         <path d="M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z"/><path d="M9 8h6m-6 4h6m-6 4h3"/>

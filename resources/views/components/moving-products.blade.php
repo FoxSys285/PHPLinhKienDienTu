@@ -24,7 +24,7 @@
                         </a>
                         <div class="moving-product-footer">
                             <strong class="moving-product-price">{{ number_format($product->priceFor((int) $product->moq), 0, ',', '.') }}₫</strong>
-                            <form action="{{ route('cart.store', $product) }}" method="POST">
+                            <form action="{{ route('cart.store', $product) }}" method="POST" data-cart-add data-cart-icon-only data-product-name="{{ $product->name }}">
                                 @csrf
                                 <input type="hidden" name="quantity" value="{{ $product->moq }}">
                                 <button type="submit" class="moving-product-cart" @disabled($available === 0 && ! $product->allow_backorder) aria-label="{{ $available === 0 && ! $product->allow_backorder ? 'Tạm hết hàng: ' : 'Thêm vào giỏ: ' }}{{ $product->name }}">
@@ -36,13 +36,6 @@
                 @endforeach
             </div>
         </div>
-    </div>
-    <div class="moving-products-progress" data-marquee-progress aria-hidden="true">
-        <span data-marquee-indicator data-active="true"></span>
-        <span data-marquee-indicator></span>
-        <span data-marquee-indicator></span>
-        <span data-marquee-indicator></span>
-        <span data-marquee-indicator></span>
     </div>
 </section>
 @endif

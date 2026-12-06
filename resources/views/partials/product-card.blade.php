@@ -36,7 +36,7 @@
         </div>
     </a>
     <div class="product-card-actions">
-        <form action="{{ route('cart.store', $product) }}" method="POST" class="{{ $isCatalogListing ? '' : 'px-4 pb-4' }}">
+        <form action="{{ route('cart.store', $product) }}" method="POST" data-cart-add data-product-name="{{ $product->name }}" class="{{ $isCatalogListing ? '' : 'px-4 pb-4' }}">
             @csrf
             <input type="hidden" name="quantity" value="{{ $product->moq }}">
             <button @disabled($available === 0 && ! $product->allow_backorder) aria-label="{{ $available === 0 && ! $product->allow_backorder ? 'Tạm hết hàng: ' : 'Thêm vào giỏ: ' }}{{ $product->name }}" class="inline-flex w-full items-center justify-center gap-2 rounded-full border px-3 py-2.5 text-sm font-medium disabled:cursor-not-allowed">

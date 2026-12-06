@@ -57,39 +57,39 @@
                                 <input type="hidden" name="{{ $filterName }}" value="{{ request($filterName) }}">
                             @endif
                         @endforeach
-                        <label class="grid gap-1 text-xs font-semibold text-slate-600 sm:col-span-2">
+                        <label class="grid gap-1.5 text-xs font-semibold text-slate-600 sm:col-span-2">
                             Tìm sản phẩm
-                            <input name="q" value="{{ old('q', request('q')) }}" placeholder="Tên, SKU hoặc thương hiệu" class="rounded-xl border-slate-200 bg-white text-sm">
+                            <input name="q" value="{{ old('q', request('q')) }}" placeholder="Tên, SKU hoặc thương hiệu" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                         </label>
-                        <label class="grid gap-1 text-xs font-semibold text-slate-600">
+                        <label class="grid gap-1.5 text-xs font-semibold text-slate-600">
                             Danh mục
-                            <select name="category_id" class="rounded-xl border-slate-200 bg-white text-sm">
+                            <select name="category_id" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                                 <option value="">Tất cả danh mục</option>
                                 @foreach ($categories as $category)
                                     <option value="{{ $category->id }}" @selected((string) old('category_id', request('category_id')) === (string) $category->id)>{{ $category->name }}</option>
                                 @endforeach
                             </select>
                         </label>
-                        <label class="grid gap-1 text-xs font-semibold text-slate-600">
+                        <label class="grid gap-1.5 text-xs font-semibold text-slate-600">
                             Tình trạng tồn
-                            <select name="stock_status" class="rounded-xl border-slate-200 bg-white text-sm">
+                            <select name="stock_status" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                                 <option value="">Tất cả tình trạng</option>
                                 <option value="out" @selected(old('stock_status', request('stock_status')) === 'out')>Hết hàng khả dụng</option>
                                 <option value="low" @selected(old('stock_status', request('stock_status')) === 'low')>Tồn thấp</option>
                                 <option value="normal" @selected(old('stock_status', request('stock_status')) === 'normal')>Đủ hàng</option>
                             </select>
                         </label>
-                        <label class="grid gap-1 text-xs font-semibold text-slate-600">
+                        <label class="grid gap-1.5 text-xs font-semibold text-slate-600">
                             Trạng thái sản phẩm
-                            <select name="product_status" class="rounded-xl border-slate-200 bg-white text-sm">
+                            <select name="product_status" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                                 <option value="">Tất cả sản phẩm</option>
                                 <option value="active" @selected(old('product_status', request('product_status')) === 'active')>Đang kinh doanh</option>
                                 <option value="inactive" @selected(old('product_status', request('product_status')) === 'inactive')>Ngừng kinh doanh</option>
                             </select>
                         </label>
-                        <label class="grid gap-1 text-xs font-semibold text-slate-600">
+                        <label class="grid gap-1.5 text-xs font-semibold text-slate-600">
                             Sắp xếp
-                            <select name="sort" class="rounded-xl border-slate-200 bg-white text-sm">
+                            <select name="sort" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                                 <option value="stock_asc" @selected(old('sort', request('sort', 'stock_asc')) === 'stock_asc')>Tồn thấp trước</option>
                                 <option value="stock_desc" @selected(old('sort', request('sort')) === 'stock_desc')>Tồn cao trước</option>
                                 <option value="name" @selected(old('sort', request('sort')) === 'name')>Tên A–Z</option>
@@ -123,29 +123,34 @@
 
                             <form method="POST" action="{{ route('admin.inventory.store', $product) }}" class="mt-4 grid gap-3 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:grid-cols-2">
                                 @csrf
-                                <label class="grid gap-1 text-[10px] font-bold text-slate-600">
+                                <label class="grid gap-1.5 text-[10px] font-bold text-slate-600">
                                     Loại giao dịch
-                                    <select name="type" class="rounded-lg border-slate-200 text-sm font-normal">
+                                    <select name="type" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                                         <option value="in">Nhập hàng (+)</option>
                                         <option value="adjustment">Điều chỉnh / kiểm kê (+/-)</option>
                                     </select>
                                 </label>
-                                <label class="grid gap-1 text-[10px] font-bold text-slate-600">
+                                <label class="grid gap-1.5 text-[10px] font-bold text-slate-600">
                                     Số lượng
-                                    <input required type="number" name="quantity" min="-1000000" max="1000000" value="1" class="rounded-lg border-slate-200 text-sm font-normal">
+                                    <input required type="number" name="quantity" min="-1000000" max="1000000" value="1" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                                     <span class="font-normal text-slate-400">Điều chỉnh: nhập số dương để tăng, số âm để giảm.</span>
                                 </label>
-                                <label class="grid gap-1 text-[10px] font-bold text-slate-600">
+                                <label class="grid gap-1.5 text-[10px] font-bold text-slate-600">
+                                    Giá nhập / đơn vị (₫)
+                                    <input type="number" name="unit_cost" min="0" step="0.01" value="{{ old('unit_cost', $product->cost_price) }}" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                                    <span class="font-normal text-slate-400">Giá này cập nhật giá nhập bình quân khi nhập hàng.</span>
+                                </label>
+                                <label class="grid gap-1.5 text-[10px] font-bold text-slate-600">
                                     Nhà cung cấp
-                                    <input name="supplier" class="rounded-lg border-slate-200 text-sm font-normal">
+                                    <input name="supplier" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                                 </label>
-                                <label class="grid gap-1 text-[10px] font-bold text-slate-600">
+                                <label class="grid gap-1.5 text-[10px] font-bold text-slate-600">
                                     Số lô
-                                    <input name="lot_number" class="rounded-lg border-slate-200 text-sm font-normal">
+                                    <input name="lot_number" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                                 </label>
-                                <label class="grid gap-1 text-[10px] font-bold text-slate-600 sm:col-span-2">
+                                <label class="grid gap-1.5 text-[10px] font-bold text-slate-600 sm:col-span-2">
                                     Lý do / ghi chú
-                                    <input required name="note" class="rounded-lg border-slate-200 text-sm font-normal">
+                                    <input required name="note" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                                 </label>
                                 <button class="rounded-xl bg-[#172554] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-blue-900 sm:col-span-2">Lưu giao dịch kho</button>
                             </form>
@@ -171,13 +176,13 @@
                                 <input type="hidden" name="{{ $filterName }}" value="{{ request($filterName) }}">
                             @endif
                         @endforeach
-                        <label class="grid gap-1 text-xs font-semibold text-slate-600 sm:col-span-2">
+                        <label class="grid gap-1.5 text-xs font-semibold text-slate-600 sm:col-span-2">
                             Tìm giao dịch
-                            <input name="activity_q" value="{{ old('activity_q', request('activity_q')) }}" placeholder="Mã phiếu, sản phẩm, số lô, nhà cung cấp..." class="rounded-xl border-slate-200 bg-white text-sm">
+                            <input name="activity_q" value="{{ old('activity_q', request('activity_q')) }}" placeholder="Mã phiếu, sản phẩm, số lô, nhà cung cấp..." class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                         </label>
-                        <label class="grid gap-1 text-xs font-semibold text-slate-600">
+                        <label class="grid gap-1.5 text-xs font-semibold text-slate-600">
                             Loại giao dịch
-                            <select name="movement_type" class="rounded-xl border-slate-200 bg-white text-sm">
+                            <select name="movement_type" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                                 <option value="">Tất cả giao dịch</option>
                                 <option value="opening" @selected(request('movement_type') === 'opening')>Tồn đầu kỳ</option>
                                 <option value="in" @selected(request('movement_type') === 'in')>Nhập kho</option>
@@ -187,13 +192,13 @@
                                 <option value="release" @selected(request('movement_type') === 'release')>Trả giữ hàng</option>
                             </select>
                         </label>
-                        <label class="grid gap-1 text-xs font-semibold text-slate-600">
+                        <label class="grid gap-1.5 text-xs font-semibold text-slate-600">
                             Từ ngày
-                            <input type="date" name="date_from" value="{{ old('date_from', request('date_from')) }}" class="rounded-xl border-slate-200 bg-white text-sm">
+                            <input type="date" name="date_from" value="{{ old('date_from', request('date_from')) }}" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                         </label>
-                        <label class="grid gap-1 text-xs font-semibold text-slate-600">
+                        <label class="grid gap-1.5 text-xs font-semibold text-slate-600">
                             Đến ngày
-                            <input type="date" name="date_to" value="{{ old('date_to', request('date_to')) }}" class="rounded-xl border-slate-200 bg-white text-sm">
+                            <input type="date" name="date_to" value="{{ old('date_to', request('date_to')) }}" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                         </label>
                         <div class="flex flex-wrap items-end gap-2 sm:col-span-2">
                             <button class="rounded-xl bg-[#172554] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-900">Lọc nhật ký</button>
@@ -210,6 +215,9 @@
                                 <span class="font-mono text-xs font-black {{ $movement->quantity > 0 ? 'text-emerald-800' : 'text-rose-700' }}">{{ $movement->quantity > 0 ? '+' : '' }}{{ $movement->quantity }}</span>
                             </div>
                             <p class="mt-1 text-[10px] leading-5 text-slate-500">{{ $movementTypeLabels[$movement->type] ?? $movement->type }} · {{ $movement->reference }}<span class="text-slate-300"> · </span>{{ $movement->user?->name ?? 'Hệ thống' }}<span class="text-slate-300"> · </span>{{ $movement->created_at->format('d/m/Y H:i') }}</p>
+                            @if ($movement->unit_cost !== null)
+                                <p class="mt-1 text-[10px] text-slate-500">Giá nhập: {{ number_format((float) $movement->unit_cost, 0, ',', '.') }}₫ / đơn vị</p>
+                            @endif
                             @if ($movement->lot_number)
                                 <p class="mt-1 text-[10px] text-slate-500">Lô: {{ $movement->lot_number }}</p>
                             @endif

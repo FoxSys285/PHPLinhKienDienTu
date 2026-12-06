@@ -110,7 +110,7 @@
             <h1>Chúng tôi có thể giúp gì?</h1>
         </div>
         <p class="support-selection-note">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 4.5 6v5.4c0 4.3 2.8 7.8 7.5 9.6 4.7-1.8 7.5-5.3 7.5-9.6V6L12 3Z"/><path d="m8.8 12 2.1 2.1 4.4-4.5"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#20b979"/><path d="m7.5 12.2 3 3 6-6.4" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
             <span>Chọn chủ đề phù hợp để xem hướng dẫn chi tiết.</span>
         </p>
     </header>
@@ -149,20 +149,22 @@
 
     <section class="support-faq-layout mt-4 grid gap-4 lg:grid-cols-[.85fr_1.15fr]" aria-labelledby="support-faq-heading">
         <aside class="support-faq-intro">
-            <p class="support-faq-label"><span aria-hidden="true">✦</span> Câu hỏi thường gặp</p>
+            <p class="support-faq-label"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M18 19a6 6 0 0 1-6 3h-1"/></svg></span> Câu hỏi thường gặp</p>
             <h2 id="support-faq-heading">Thông tin cần biết trước khi đặt hàng</h2>
             <p class="support-faq-description">Tra cứu nhanh về chọn linh kiện, thanh toán, giao nhận và hỗ trợ sau mua hàng.</p>
             <a href="{{ route('pages.contact') }}" class="support-contact-link">Gửi yêu cầu hỗ trợ <span aria-hidden="true">→</span></a>
             <span class="support-faq-illustration" aria-hidden="true">
                 <svg viewBox="0 0 240 180" fill="none">
-                    <path d="M34 133h156a7 7 0 0 0 7-7V36a7 7 0 0 0-7-7H51a7 7 0 0 0-7 7v88" fill="#fff" stroke="#78a9f4" stroke-width="3"/>
-                    <path d="M63 47h112v68H63z" fill="#dceaff"/>
-                    <path d="m25 137 17-13h141l17 13a7 7 0 0 1-6 10H31a7 7 0 0 1-6-10Z" fill="#3477e5"/>
-                    <path d="M92 137h42" stroke="#bcd4ff" stroke-width="4" stroke-linecap="round"/>
-                    <path d="M94 78a28 28 0 0 1 56 0v18a7 7 0 0 1-7 7h-5V82h6M94 82h7v21h-5a7 7 0 0 1-7-7V78a28 28 0 0 1 56 0" stroke="#1264e8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M133 103c-3 9-10 13-21 13" stroke="#1264e8" stroke-width="5" stroke-linecap="round"/>
-                    <path d="M170 52h31a11 11 0 0 1 11 11v16a11 11 0 0 1-11 11h-14l-12 9v-9h-5a11 11 0 0 1-11-11V63a11 11 0 0 1 11-11Z" fill="#fff" stroke="#76a8f5" stroke-width="2.5"/>
-                    <circle cx="179" cy="71" r="2.7" fill="#3477e5"/><circle cx="190" cy="71" r="2.7" fill="#3477e5"/><circle cx="201" cy="71" r="2.7" fill="#3477e5"/>
+                    <path d="M51 97V82a69 69 0 0 1 138 0v15" stroke="#73b6ff" stroke-width="8" stroke-linecap="round"/>
+                    <path d="M57 88a63 63 0 0 1 126 0" stroke="#d3e8ff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+                    <rect x="38" y="84" width="30" height="56" rx="15" fill="#76b5ff" stroke="#d6eaff" stroke-width="3"/>
+                    <rect x="172" y="84" width="30" height="56" rx="15" fill="#76b5ff" stroke="#d6eaff" stroke-width="3"/>
+                    <path d="M186 132c-2 15-14 23-34 23h-9" stroke="#71b5ff" stroke-width="5" stroke-linecap="round"/>
+                    <rect x="132" y="150" width="20" height="9" rx="4.5" fill="#d4e9ff"/>
+                    <path d="M139 107h62a17 17 0 0 1 17 17v20a17 17 0 0 1-17 17h-28l-20 14v-14h-14a17 17 0 0 1-17-17v-20a17 17 0 0 1 17-17Z" fill="#fff" stroke="#a9d2ff" stroke-width="3"/>
+                    <circle cx="157" cy="134" r="3.2" fill="#2269ce"/><circle cx="174" cy="134" r="3.2" fill="#2269ce"/><circle cx="191" cy="134" r="3.2" fill="#2269ce"/>
+                    <path d="m211 72 8-12m-3 31 12-5m-18-11 12 1" stroke="#68aaff" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M26 168c31-17 73-20 111-9" stroke="#2675d2" stroke-width="3" stroke-linecap="round" opacity=".55"/>
                 </svg>
             </span>
         </aside>

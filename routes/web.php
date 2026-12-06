@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\PromotionController as AdminPromotionController;
+use App\Http\Controllers\Admin\StatisticsReportController as AdminStatisticsReportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\NewPasswordController;
@@ -97,6 +98,7 @@ Route::post('/lien-he', [ContactController::class, 'store'])->middleware('thrott
 
 Route::prefix('quan-tri')->name('admin.')->middleware(['auth', 'staff'])->group(function (): void {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/thong-ke', [AdminStatisticsReportController::class, 'index'])->name('reports.index')->middleware('staff:admin');
     Route::resource('danh-muc', AdminCategoryController::class)
         ->parameters(['danh-muc' => 'category'])
         ->except('show')

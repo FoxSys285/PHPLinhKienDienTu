@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import './storefront.css';
+@import './storefront-interactions.css';
+@import './select-controls.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -2522,7 +2524,7 @@ form[data-submitting] button:not([type])::after {
 }
 
 :root body.storefront .site-nav-bar {
-    padding: 0 24px 8px;
+    padding: 3px 24px 10px;
     border-top: 0;
     background: transparent;
 }
@@ -2531,18 +2533,18 @@ form[data-submitting] button:not([type])::after {
     display: flex;
     width: fit-content;
     max-width: 100%;
-    min-height: 42px;
+    min-height: 56px;
     align-items: center;
     justify-content: center;
-    gap: 0;
+    gap: 4px;
     margin-inline: auto;
-    padding: 0 8px;
-    border: 1px solid #edf1f8;
-    border-radius: 15px;
-    background: #fff;
-    box-shadow: 0 6px 18px rgb(37 68 126 / 7%);
+    padding: 6px;
+    border: 1px solid #e5ebf4;
+    border-radius: 17px;
+    background: rgb(255 255 255 / 94%);
+    box-shadow: 0 8px 22px rgb(37 68 126 / 7%);
     color: #18365f;
-    font-size: 11px;
+    font-size: 13px;
     box-sizing: border-box;
 }
 
@@ -2553,44 +2555,68 @@ form[data-submitting] button:not([type])::after {
 }
 
 :root body.storefront .site-navigation > :not(:last-child) {
-    border-right: 1px solid #e1e8f2;
+    border-right: 0;
 }
 
 :root body.storefront .site-navigation > a.site-navigation-item {
     display: inline-flex;
-    min-height: 40px;
+    min-height: 44px;
     align-items: center;
     gap: 8px;
-    padding: 0 15px;
-    border-radius: 0;
+    padding: 0 13px;
+    border-radius: 11px;
     background: transparent;
     box-shadow: none;
     color: #18365f;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    line-height: 1;
+    line-height: 1.25;
     text-decoration: none;
     white-space: nowrap;
-    transition: color 160ms ease, background-color 160ms ease;
+    transition: color 160ms ease, background-color 160ms ease, transform 160ms ease;
 }
 
-:root body.storefront .site-navigation > a.site-navigation-item:hover {
-    background: #f5f8fe;
+:root body.storefront .site-navigation > a.site-navigation-item:hover,
+:root body.storefront .site-navigation > a.site-navigation-item:focus-visible {
+    background: #f2f6fd;
     color: #155ac8;
 }
 
 :root body.storefront .site-navigation > a.site-navigation-item[aria-current='page'] {
-    color: #1765dc;
+    background: #eaf2ff;
+    color: #1459cf;
 }
 
-:root body.storefront .site-navigation > a.site-navigation-item[aria-current='page']::after {
-    position: absolute;
-    right: 10px;
-    bottom: -1px;
-    left: 10px;
-    height: 2px;
-    background: #2675ed;
-    content: '';
+:root body.storefront .site-navigation > a.site-navigation-item:active {
+    transform: translateY(1px);
+}
+
+:root body.storefront .site-navigation .store-mega-menu {
+    flex: none;
+}
+
+:root body.storefront .site-navigation .store-mega-menu > summary {
+    min-height: 44px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: #18365f;
+    box-shadow: none;
+    font-size: 12px;
+    line-height: 1.25;
+    transition: color 160ms ease, background-color 160ms ease;
+}
+
+:root body.storefront .site-navigation .store-mega-menu > summary:is(:hover, :focus-visible),
+:root body.storefront .site-navigation .store-mega-menu[open] > summary {
+    background: #f2f6fd;
+    color: #155ac8;
+}
+
+:root body.storefront .site-navigation :is(a, summary):focus-visible {
+    outline: 3px solid rgb(38 117 237 / 52%);
+    outline-offset: 2px;
 }
 
 :root body.storefront .site-navigation-item svg {
@@ -2602,6 +2628,18 @@ form[data-submitting] button:not([type])::after {
 
 :root body.storefront .site-navigation-item--promo svg {
     color: #f28b32;
+}
+
+:root body.storefront .site-navigation > a.site-navigation-item--admin {
+    border: 1px solid #d7e5fb;
+    background: #f3f7ff;
+    color: #174a9c;
+}
+
+:root body.storefront .site-navigation > a.site-navigation-item--admin:hover {
+    border-color: #b9d0f5;
+    background: #eaf2ff;
+    color: #123f89;
 }
 
 :root body.storefront #mobile-site-menu,
@@ -2650,13 +2688,27 @@ form[data-submitting] button:not([type])::after {
     }
 
     :root body.storefront .site-navigation {
-        padding-inline: 5px;
+        width: 100%;
+        min-width: 0;
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding-inline: 6px;
+        scrollbar-width: none;
+    }
+
+    :root body.storefront .site-navigation::-webkit-scrollbar {
+        display: none;
     }
 
     :root body.storefront .site-navigation > a.site-navigation-item {
-        gap: 6px;
-        padding-inline: 10px;
-        font-size: 11px;
+        gap: 7px;
+        padding-inline: 12px;
+        font-size: 12px;
+    }
+
+    :root body.storefront .site-navigation .store-mega-menu > summary {
+        padding-inline: 12px;
+        font-size: 12px;
     }
 }
 
@@ -3058,4 +3110,60 @@ form[data-submitting] button:not([type])::after {
     box-shadow: 0 7px 20px rgb(37 68 126 / 6%);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
+}
+
+/* Keep the category dropdown compact after storefront and interaction styles load. */
+:root body.storefront .site-navigation .store-mega-menu > .store-mega-panel {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 22px;
+    width: min(1220px, calc(100vw - 32px));
+    min-height: min(430px, calc(100dvh - 200px));
+    max-height: min(520px, calc(100dvh - 200px));
+    padding: 22px 24px;
+    border-radius: 20px;
+}
+
+:root body.storefront .store-mega-heading { grid-template-columns: 26px max-content minmax(16px, 1fr); gap: 10px; margin-bottom: 16px; }
+:root body.storefront .store-mega-heading-icon { width: 22px; height: 22px; }
+:root body.storefront .store-mega-heading h2 { font-size: 18px; }
+:root body.storefront .store-mega-links { gap: 12px; }
+:root body.storefront .store-mega-links > a { min-height: 78px; gap: 12px; padding: 10px; border-radius: 14px; font-size: 14px; }
+:root body.storefront .store-mega-icon { width: 56px; height: 56px; border-radius: 14px; }
+:root body.storefront .store-mega-icon svg { width: 32px; height: 32px; }
+:root body.storefront .store-mega-arrow { width: 30px; height: 30px; }
+:root body.storefront .store-mega-arrow svg { width: 17px; height: 17px; }
+:root body.storefront .store-mega-all { gap: 10px; padding-top: 16px; font-size: 14px; }
+:root body.storefront .store-mega-all span { font-size: 20px; }
+:root body.storefront .store-mega-feature { min-height: 400px; padding: 22px 22px 100px; border-radius: 18px; }
+:root body.storefront .store-mega-kicker { gap: 8px; margin-bottom: 14px; font-size: 13px; }
+:root body.storefront .store-mega-kicker svg { width: 24px; height: 24px; }
+:root body.storefront .store-mega-feature > strong { font-size: 22px; }
+:root body.storefront .store-mega-feature > p { margin: 10px 0 14px; font-size: 13px; line-height: 1.6; }
+:root body.storefront .store-mega-feature > .store-mega-feature-link { min-height: 48px; gap: 10px; margin-top: 6px; padding: 8px 12px; border-radius: 12px; font-size: 14px; }
+:root body.storefront .store-mega-feature-link > svg:first-child { width: 22px; height: 22px; }
+:root body.storefront .store-mega-feature-link .store-mega-feature-chevron { width: 18px; height: 18px; }
+:root body.storefront .store-mega-art { width: min(100%, 280px); height: 118px; }
+
+@media (min-width: 1024px) and (max-width: 1359px) {
+    :root body.storefront .site-navigation .store-mega-menu > .store-mega-panel { grid-template-columns: minmax(0, 1fr) 270px; gap: 18px; min-height: min(410px, calc(100dvh - 200px)); padding: 18px 20px; }
+    :root body.storefront .store-mega-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    :root body.storefront .store-mega-links > a { min-height: 72px; gap: 10px; padding: 8px; font-size: 13px; }
+    :root body.storefront .store-mega-icon { width: 48px; height: 48px; border-radius: 12px; }
+    :root body.storefront .store-mega-icon svg { width: 28px; height: 28px; }
+    :root body.storefront .store-mega-arrow { width: 28px; height: 28px; }
+    :root body.storefront .store-mega-feature { min-height: 360px; padding: 18px 18px 92px; }
+    :root body.storefront .store-mega-feature > strong { font-size: 20px; }
+    :root body.storefront .store-mega-art { height: 108px; }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+    :root body.storefront .site-navigation .store-mega-menu > .store-mega-panel { grid-template-columns: minmax(0, 1fr); gap: 16px; width: calc(100vw - 24px); min-height: 0; max-height: calc(100dvh - 160px); padding: 16px; }
+    :root body.storefront .store-mega-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    :root body.storefront .store-mega-links > a { min-height: 72px; gap: 10px; padding: 8px; font-size: 13px; }
+    :root body.storefront .store-mega-icon { width: 48px; height: 48px; border-radius: 12px; }
+    :root body.storefront .store-mega-icon svg { width: 28px; height: 28px; }
+    :root body.storefront .store-mega-arrow { width: 28px; height: 28px; }
+    :root body.storefront .store-mega-feature { min-height: 330px; padding: 18px 20px 96px; }
+    :root body.storefront .store-mega-feature > strong { font-size: 20px; }
+    :root body.storefront .store-mega-art { height: 108px; }
 }
