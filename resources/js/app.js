@@ -1,11 +1,18 @@
 import { initializePromotionCarousels } from './promotion-carousel';
 import { initializeMovingProducts } from './moving-products';
+import { initializeAdminCursorTrail } from './admin-cursor-trail';
 import { initializeStorefrontExperience } from './storefront-experience';
 import { initializeStorefrontInteractions } from './storefront-interactions';
 import { initializeCheckoutPromotions } from './checkout-promotions';
 import { initializeProductReviews } from './product-reviews';
+import { initializeCustomerChat } from './customer-chat';
+import { initializeAdminChat } from './admin-chat';
+import { initializeManufacturerProductPicker } from './manufacturer-product-picker';
+import { initializeMockPayment } from './mock-payment';
 
 document.addEventListener('DOMContentLoaded', () => {
+    initializeAdminCursorTrail();
+
     const menuButton = document.querySelector('[data-menu-button]');
     const mobileMenu = document.querySelector('[data-mobile-menu]');
     const categoryFlyout = document.querySelector('[data-category-flyout]');
@@ -54,6 +61,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initializeStorefrontExperience();
     initializeCheckoutPromotions();
     initializeProductReviews();
+    initializeCustomerChat();
+    initializeAdminChat();
+    initializeManufacturerProductPicker();
+    initializeMockPayment();
 
     const catalogFilterToggle = document.querySelector('[data-catalog-filter-toggle]');
     const catalogFilterPanel = document.querySelector('[data-catalog-filter-panel]');
@@ -922,3 +933,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+/**
+ * Echo exposes an expressive API for subscribing to channels and listening
+ * for events that are broadcast by Laravel. Echo and event broadcasting
+ * allow your team to quickly build robust real-time web applications.
+ */
+
+import './echo';

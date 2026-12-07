@@ -9,9 +9,34 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['parent_id', 'name', 'slug', 'description', 'sort_order', 'is_active'])]
+#[Fillable(['parent_id', 'name', 'slug', 'icon', 'description', 'sort_order', 'is_active'])]
 class Category extends Model
 {
+    public const ICONS = [
+        'default' => 'Mặc định',
+        'dien-tro' => 'Điện trở',
+        'tu-dien' => 'Tụ điện',
+        'ban-dan-ic' => 'Bán dẫn & IC',
+        'vi-dieu-khien' => 'Vi điều khiển',
+        'module-cam-bien' => 'Module cảm biến',
+        'board-phat-trien' => 'Board phát triển',
+        'dung-cu-phu-kien' => 'Dụng cụ & phụ kiện',
+        'diode' => 'Diode',
+        'transistor' => 'Transistor',
+        'led' => 'LED',
+        'cuon-cam' => 'Cuộn cảm',
+        'relay' => 'Rơ le',
+        'connector' => 'Đầu nối',
+        'power' => 'Nguồn điện',
+        'circuit' => 'Mạch điện',
+        'antenna' => 'Ăng-ten',
+        'multimeter' => 'Đồng hồ đo',
+        'oscilloscope' => 'Máy hiện sóng',
+        'crystal' => 'Thạch anh',
+        'fuse' => 'Cầu chì',
+        'motor' => 'Động cơ',
+    ];
+
     /** @use HasFactory<CategoryFactory> */
     use HasFactory;
 

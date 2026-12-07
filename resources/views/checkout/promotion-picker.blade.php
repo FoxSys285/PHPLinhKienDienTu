@@ -2,7 +2,7 @@
     <div class="checkout-promotion-dialog-header">
         <div>
             <h2 id="promotion-picker-title">Chọn ưu đãi</h2>
-            <p id="promotion-picker-description">Các chương trình đang còn hiệu lực của cửa hàng.</p>
+            <p id="promotion-picker-description">Chỉ hiển thị ưu đãi đủ điều kiện với giỏ hàng hiện tại.</p>
         </div>
         <button type="button" data-close-promotion-picker class="checkout-promotion-dialog-close" aria-label="Đóng danh sách ưu đãi" autofocus>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>

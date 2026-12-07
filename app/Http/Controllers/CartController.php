@@ -39,12 +39,12 @@ class CartController extends Controller
         $existing = $cart->items()->where('product_id', $product->id)->first();
         $quantity = (int) $validated['quantity'] + (int) ($existing?->quantity ?? 0);
 
-        if ($quantity < $product->moq || $quantity % max(1, $product->pack_size) !== 0) {
+        if ($quantity < $product->moq) {
             if ($request->expectsJson()) {
-                return response()->json(['errors' => ['quantity' => ["Số lượng phải từ {$product->moq} và theo bội số {$product->pack_size}."]]], 422)->withCookie($this->cartCookie($cart));
+                return response()->json(['errors' => ['quantity' => ["Số lượng tối thiểu cho sản phẩm này là {$product->moq}."]]], 422)->withCookie($this->cartCookie($cart));
             }
 
-            return back()->withErrors(['quantity' => "Số lượng phải từ {$product->moq} và theo bội số {$product->pack_size}."])->withCookie($this->cartCookie($cart));
+            return back()->withErrors(['quantity' => "Số lượng tối thiểu cho sản phẩm này là {$product->moq}."])->withCookie($this->cartCookie($cart));
         }
 
         if (! $product->allow_backorder && $quantity > $product->availableStock()) {
@@ -64,6 +64,7 @@ class CartController extends Controller
             return response()->json([
                 'message' => 'Đã thêm sản phẩm vào giỏ hàng.',
                 'cart_count' => (int) $cart->items()->sum('quantity'),
+                'cart_product_count' => (int) $cart->items()->count(),
                 'cart_url' => route('cart.index'),
             ])->withCookie($this->cartCookie($cart));
         }
@@ -79,8 +80,8 @@ class CartController extends Controller
         $product = $item->product;
         $quantity = (int) $validated['quantity'];
 
-        if ($quantity < $product->moq || $quantity % max(1, $product->pack_size) !== 0) {
-            return back()->withErrors(['quantity' => "{$product->name}: số lượng phải từ {$product->moq} và theo bội số {$product->pack_size}."]);
+        if ($quantity < $product->moq) {
+            return back()->withErrors(['quantity' => "{$product->name}: số lượng tối thiểu là {$product->moq}."]);
         }
 
         if (! $product->allow_backorder && $quantity > $product->availableStock()) {
@@ -126,25 +127,33 @@ class CartController extends Controller
 
     public function currentCart(Request $request): Cart
     {
-        if ($request->user()) {
-            $userCart = Cart::query()->where('user_id', $request->user()->id)->latest('id')->first();
-
-            return $userCart ?? Cart::query()->create(['user_id' => $request->user()->id]);
-        }
-
-        $token = $request->cookie('cart_token');
-        $cart = is_string($token) ? Cart::query()->where('token', $token)->where(function ($query): void {
-            $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
-        })->first() : null;
+        $cart = $this->findCurrentCart($request);
 
         if ($cart) {
             return $cart;
+        }
+
+        if ($request->user()) {
+            return Cart::query()->create(['user_id' => $request->user()->id]);
         }
 
         return Cart::query()->create([
             'token' => Str::random(60),
             'expires_at' => now()->addDays(7),
         ]);
+    }
+
+    public function findCurrentCart(Request $request): ?Cart
+    {
+        if ($request->user()) {
+            return Cart::query()->where('user_id', $request->user()->id)->latest('id')->first();
+        }
+
+        $token = $request->cookie('cart_token');
+
+        return is_string($token) ? Cart::query()->where('token', $token)->where(function ($query): void {
+            $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+        })->first() : null;
     }
 
     public function cartCookie(Cart $cart): Cookie

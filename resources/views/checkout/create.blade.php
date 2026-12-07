@@ -102,7 +102,7 @@
                         </button>
                         <button type="button" data-open-promotion-picker aria-haspopup="dialog" aria-controls="checkout-promotion-picker" class="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50">Kiểm tra</button>
                     </div>
-                    <p data-coupon-status role="status" class="mt-2 text-[11px] text-slate-500">Chọn ưu đãi từ các chương trình đang còn hiệu lực.</p>
+                    <p data-coupon-status role="status" class="mt-2 text-[11px] text-slate-500">Chọn ưu đãi đủ điều kiện với giỏ hàng này.</p>
                 </div>
                 <div data-promotion-summary>@include('checkout.promotion-summary', ['quote' => $quote])</div>
             </div>

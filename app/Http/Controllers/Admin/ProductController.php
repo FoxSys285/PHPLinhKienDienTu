@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
-use App\Models\InventoryMovement;
+use App\Models\Manufacturer;
 use App\Models\PriceTier;
 use App\Models\Product;
 use App\Services\AuditLogService;
@@ -33,10 +33,14 @@ class ProductController extends Controller
         ];
 
         $products = Product::query()
-            ->with('category')
+            ->with(['category', 'manufacturer'])
             ->when($request->filled('q'), function ($query) use ($request): void {
                 $term = '%'.$request->string('q')->toString().'%';
-                $query->where(fn ($builder) => $builder->where('name', 'like', $term)->orWhere('sku', 'like', $term)->orWhere('mpn', 'like', $term));
+                $query->where(fn ($builder) => $builder
+                    ->where('name', 'like', $term)
+                    ->orWhere('sku', 'like', $term)
+                    ->orWhere('mpn', 'like', $term)
+                    ->orWhereHas('manufacturer', fn ($manufacturerQuery) => $manufacturerQuery->where('name', 'like', $term)));
             })
             ->latest()
             ->paginate(20)
@@ -50,6 +54,7 @@ class ProductController extends Controller
         return view('admin.products.form', [
             'product' => new Product,
             'categories' => $this->categories(),
+            'manufacturers' => $this->manufacturers(),
             'retailTiers' => collect(),
         ]);
     }
@@ -59,6 +64,7 @@ class ProductController extends Controller
         $data = $this->validatedData($request);
         $tiers = $data['tiers'] ?? [];
         unset($data['tiers']);
+        $data = [...$data, ...$this->generateProductCodes()];
         $data['slug'] = $this->uniqueSlug($data['name']);
         $data['specifications'] = $this->parseSpecifications((string) ($data['specifications_text'] ?? ''));
         unset($data['specifications_text']);
@@ -67,19 +73,7 @@ class ProductController extends Controller
             $product = Product::query()->create($data);
             $this->savePriceTiers($product, $tiers);
 
-            if ($product->stock > 0) {
-                InventoryMovement::query()->create([
-                    'product_id' => $product->id,
-                    'user_id' => $request->user()->id,
-                    'type' => 'opening',
-                    'quantity' => $product->stock,
-                    'unit_cost' => $product->cost_price,
-                    'reference' => 'OPEN-'.$product->sku,
-                    'note' => 'Tồn kho ban đầu khi tạo sản phẩm.',
-                ]);
-            }
-
-            $auditLogs->record('product.created', $product, null, ['sku' => $product->sku, 'price' => $product->price, 'cost_price' => $product->cost_price, 'stock' => $product->stock], $request->user());
+            $auditLogs->record('product.created', $product, null, $product->only(['sku', 'mpn', 'manufacturer_id', 'price', 'is_active']), $request->user());
         });
 
         return redirect()->route('admin.products.index')->with('success', 'Sản phẩm đã được tạo.');
@@ -93,13 +87,14 @@ class ProductController extends Controller
         return view('admin.products.form', [
             'product' => $product,
             'categories' => $this->categories($product),
+            'manufacturers' => $this->manufacturers($product),
             'retailTiers' => $priceTiers->where('price_group', 'retail')->values(),
         ]);
     }
 
     public function update(Request $request, Product $product, AuditLogService $auditLogs): RedirectResponse
     {
-        $oldValues = $product->only(['sku', 'price', 'cost_price', 'stock', 'is_active']);
+        $oldValues = $product->only(['sku', 'manufacturer_id', 'price', 'is_active']);
         $data = $this->validatedData($request, $product);
         $tiers = $data['tiers'] ?? [];
         unset($data['tiers']);
@@ -111,23 +106,10 @@ class ProductController extends Controller
 
         DB::transaction(function () use ($product, $data, $oldValues, $tiers, $request, $auditLogs): void {
             $product->update($data);
-            $stockDifference = (int) $product->stock - (int) $oldValues['stock'];
-
-            if ($stockDifference !== 0) {
-                InventoryMovement::query()->create([
-                    'product_id' => $product->id,
-                    'user_id' => $request->user()->id,
-                    'type' => 'adjustment',
-                    'quantity' => $stockDifference,
-                    'unit_cost' => $product->cost_price,
-                    'reference' => 'ADJ-'.now()->format('ymd-His'),
-                    'note' => 'Điều chỉnh tồn kho từ màn hình sản phẩm.',
-                ]);
-            }
 
             $product->priceTiers()->where('price_group', 'retail')->delete();
             $this->savePriceTiers($product, $tiers);
-            $auditLogs->record('product.updated', $product, $oldValues, $product->only(['sku', 'price', 'cost_price', 'stock', 'is_active']), $request->user());
+            $auditLogs->record('product.updated', $product, $oldValues, $product->only(['sku', 'manufacturer_id', 'price', 'is_active']), $request->user());
         });
 
         if ($oldValues['is_active'] && ! $product->is_active) {
@@ -146,7 +128,7 @@ class ProductController extends Controller
                 return false;
             }
 
-            $auditLogs->record('product.deleted', $lockedProduct, $lockedProduct->only(['sku', 'name', 'price', 'cost_price', 'stock', 'is_active']), null, $request->user());
+            $auditLogs->record('product.deleted', $lockedProduct, $lockedProduct->only(['sku', 'name', 'manufacturer_id', 'price', 'is_active']), null, $request->user());
             $lockedProduct->delete();
 
             return true;
@@ -164,30 +146,19 @@ class ProductController extends Controller
     {
         $validated = $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
-            'sku' => ['required', 'string', 'max:80', Rule::unique('products', 'sku')->ignore($product)],
-            'mpn' => ['nullable', 'string', 'max:120'],
+            'manufacturer_id' => ['nullable', 'integer', Rule::exists('manufacturers', 'id')],
             'name' => ['required', 'string', 'max:255'],
-            'brand' => ['nullable', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:10000'],
             'specifications_text' => ['nullable', 'string', 'max:5000'],
             'image_url' => ['nullable', 'string', 'url:http,https', 'max:2048'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'datasheet_url' => ['nullable', 'string', 'url:http,https', 'max:2048'],
             'price' => ['required', 'numeric', 'min:0', 'max:9999999999'],
-            'cost_price' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'compare_at_price' => ['nullable', 'numeric', 'min:0'],
-            'stock' => ['required', 'integer', 'min:0'],
-            'minimum_stock' => ['required', 'integer', 'min:0'],
-            'moq' => ['required', 'integer', 'min:1'],
-            'pack_size' => ['required', 'integer', 'min:1'],
-            'is_rohs' => ['nullable', 'boolean'],
-            'is_esd_sensitive' => ['nullable', 'boolean'],
-            'allow_backorder' => ['nullable', 'boolean'],
-            'backorder_eta' => ['nullable', 'date'],
             'is_active' => ['nullable', 'boolean'],
             'tiers' => ['nullable', 'array', 'max:5'],
-            'tiers.*.minimum_quantity' => ['nullable', 'integer', 'min:2', 'distinct:strict'],
-            'tiers.*.unit_price' => ['nullable', 'numeric', 'min:0'],
+            'tiers.*.minimum_quantity' => ['nullable', 'integer', 'min:2', 'max:1000000'],
+            'tiers.*.unit_price' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
         ], [
             'image.image' => 'Vui lòng chọn một tệp ảnh hợp lệ.',
             'image.mimes' => 'Ảnh sản phẩm phải có định dạng JPG, PNG hoặc WebP.',
@@ -195,23 +166,13 @@ class ProductController extends Controller
             'image.uploaded' => 'Không nhận được ảnh tải lên. Vui lòng chọn lại ảnh và thử lại.',
         ]);
 
+        $this->validateTierRows($validated['tiers'] ?? []);
+
         $category = Category::query()->findOrFail((int) $validated['category_id']);
 
         if (! $category->is_active && $category->getKey() !== $product?->category_id) {
             throw ValidationException::withMessages([
                 'category_id' => 'Chỉ có thể chuyển sản phẩm vào danh mục đang hoạt động. Hãy chọn danh mục khác để tiếp tục.',
-            ]);
-        }
-
-        if ($validated['moq'] % $validated['pack_size'] !== 0) {
-            throw ValidationException::withMessages([
-                'moq' => 'MOQ phải là bội số của quy cách đóng gói.',
-            ]);
-        }
-
-        if ($product && (int) $validated['stock'] < $product->reserved_stock) {
-            throw ValidationException::withMessages([
-                'stock' => 'Tồn kho không thể thấp hơn số lượng đang giữ cho đơn hàng.',
             ]);
         }
 
@@ -226,12 +187,61 @@ class ProductController extends Controller
         unset($validated['image']);
 
         return $validated + [
-            'reserved_stock' => $product?->reserved_stock ?? 0,
-            'is_rohs' => $request->boolean('is_rohs'),
-            'is_esd_sensitive' => $request->boolean('is_esd_sensitive'),
-            'allow_backorder' => $request->boolean('allow_backorder'),
+            'moq' => $product?->moq ?? 1,
+            'is_rohs' => $product?->is_rohs ?? false,
+            'is_esd_sensitive' => $product?->is_esd_sensitive ?? false,
+            'allow_backorder' => $product?->allow_backorder ?? false,
+            'backorder_eta' => $product?->backorder_eta?->format('Y-m-d'),
             'is_active' => $request->boolean('is_active'),
         ];
+    }
+
+    /** @return array{sku: string, mpn: string} */
+    private function generateProductCodes(): array
+    {
+        do {
+            $identifier = Str::upper((string) Str::ulid());
+            $sku = 'LK-'.$identifier;
+            $mpn = 'SYS-MPN-'.$identifier;
+        } while (Product::query()->where('sku', $sku)->orWhere('mpn', $mpn)->exists());
+
+        return [
+            'sku' => $sku,
+            'mpn' => $mpn,
+        ];
+    }
+
+    /** @param array<int, array{minimum_quantity?: int|string|null, unit_price?: int|float|string|null}> $tiers */
+    private function validateTierRows(array $tiers): void
+    {
+        $minimumQuantities = [];
+
+        foreach ($tiers as $index => $tier) {
+            $minimumQuantity = $tier['minimum_quantity'] ?? null;
+            $unitPrice = $tier['unit_price'] ?? null;
+            $hasMinimumQuantity = $minimumQuantity !== null && $minimumQuantity !== '';
+            $hasUnitPrice = $unitPrice !== null && $unitPrice !== '';
+
+            if ($hasMinimumQuantity !== $hasUnitPrice) {
+                throw ValidationException::withMessages([
+                    "tiers.{$index}.unit_price" => 'Hãy nhập cả số lượng và đơn giá, hoặc để trống cả hai ô của bậc giá.',
+                ]);
+            }
+
+            if (! $hasMinimumQuantity) {
+                continue;
+            }
+
+            $minimumQuantity = (int) $minimumQuantity;
+
+            if (isset($minimumQuantities[$minimumQuantity])) {
+                throw ValidationException::withMessages([
+                    "tiers.{$index}.minimum_quantity" => 'Mỗi bậc giá cần một số lượng bắt đầu khác nhau.',
+                ]);
+            }
+
+            $minimumQuantities[$minimumQuantity] = true;
+        }
     }
 
     /** @param array<int, array{minimum_quantity?: int|string|null, unit_price?: int|float|string|null}> $tiers */
@@ -287,6 +297,21 @@ class ProductController extends Controller
                 }
             })
             ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+    }
+
+    /** @return Collection<int, Manufacturer> */
+    private function manufacturers(?Product $product = null): Collection
+    {
+        return Manufacturer::query()
+            ->where(function ($query) use ($product): void {
+                $query->where('is_active', true);
+
+                if ($product?->manufacturer_id) {
+                    $query->orWhere('id', $product->manufacturer_id);
+                }
+            })
             ->orderBy('name')
             ->get();
     }

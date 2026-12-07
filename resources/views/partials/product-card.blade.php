@@ -20,9 +20,9 @@
         <div class="product-card-image relative grid aspect-square place-items-center overflow-hidden p-6">
             @if($product->image_url)
                 <img src="{{ $product->image_url }}" alt="{{ $product->name }}" data-product-image loading="lazy" decoding="async" class="size-full object-contain transition duration-300 group-hover:scale-[1.03]">
-                <div data-product-image-fallback hidden class="grid justify-items-center gap-3 text-slate-400"><x-category-icon :slug="$product->category?->slug ?? ''" size="size-12" /><span class="text-xs">Ảnh đang cập nhật</span></div>
+                <div data-product-image-fallback hidden class="grid justify-items-center gap-3 text-slate-400"><x-category-icon :slug="$product->category?->slug ?? ''" :icon="$product->category?->icon" size="size-12" /><span class="text-xs">Ảnh đang cập nhật</span></div>
             @else
-                <div class="grid justify-items-center gap-3 text-slate-400"><x-category-icon :slug="$product->category?->slug ?? ''" size="size-12" /><span class="text-xs">Ảnh đang cập nhật</span></div>
+                <div class="grid justify-items-center gap-3 text-slate-400"><x-category-icon :slug="$product->category?->slug ?? ''" :icon="$product->category?->icon" size="size-12" /><span class="text-xs">Ảnh đang cập nhật</span></div>
             @endif
             <span class="absolute left-3 top-3 max-w-[80%] truncate rounded-full px-3 py-1.5 text-xs">{{ $product->category?->name ?? 'Linh kiện' }}</span>
         </div>
@@ -45,10 +45,5 @@
             </button>
             @if($product->moq > 1)<p class="product-card-moq">Tối thiểu {{ $product->moq }} cái / lần mua</p>@endif
         </form>
-        @if($isCatalogListing)
-            <a href="{{ route('products.show', $product) }}" class="product-card-quick-view" aria-label="Xem chi tiết: {{ $product->name }}" title="Xem chi tiết">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-            </a>
-        @endif
     </div>
 </article>

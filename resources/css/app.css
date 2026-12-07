@@ -1,7 +1,9 @@
 @import 'tailwindcss';
+@import './admin-cursor-trail.css';
 @import './storefront.css';
 @import './storefront-interactions.css';
 @import './select-controls.css';
+@import './chat.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -3166,4 +3168,246 @@ form[data-submitting] button:not([type])::after {
     :root body.storefront .store-mega-feature { min-height: 330px; padding: 18px 20px 96px; }
     :root body.storefront .store-mega-feature > strong { font-size: 20px; }
     :root body.storefront .store-mega-art { height: 108px; }
+}
+
+.admin-shell {
+    accent-color: #7650e4;
+}
+
+.admin-shell :where(input, select, textarea):focus {
+    border-color: #8a65f4;
+    outline: 3px solid rgb(118 80 228 / 17%);
+}
+
+.admin-shell :where(a, button, input, select, textarea, summary):focus-visible {
+    outline-color: rgb(118 80 228 / 60%);
+}
+
+.admin-shell .admin-quick-action {
+    background: linear-gradient(135deg, #7951e8, #5f39cf);
+    box-shadow: 0 12px 30px rgb(104 66 213 / 28%);
+}
+
+.admin-shell .admin-quick-action:hover {
+    box-shadow: 0 16px 36px rgb(104 66 213 / 36%);
+}
+
+body.storefront-product .product-buy-actions {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    gap: 12px;
+}
+
+body.storefront-product .product-buy-actions button {
+    display: inline-flex;
+    min-width: 0;
+    min-height: 48px;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+body.storefront-product .product-info-panel .product-buy-actions .product-chat-trigger {
+    border: 1px solid #c8d8f0;
+    background: white;
+    color: #2859b6;
+    box-shadow: none;
+}
+
+body.storefront-product .product-info-panel .product-buy-actions .product-chat-trigger:hover {
+    border-color: #94b5ea;
+    background: #edf4ff;
+    color: #174fc3;
+}
+
+body.storefront-product .product-buy-actions svg {
+    width: 18px;
+    height: 18px;
+}
+
+body.storefront-product .product-chat-dialog {
+    position: fixed;
+    inset: 50% auto auto 50%;
+    width: min(440px, calc(100% - 24px));
+    max-height: calc(100dvh - 32px);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    transform: translate(-50%, -50%);
+    border: 1px solid #dfe6f0;
+    border-radius: 22px;
+    background: white;
+    box-shadow: 0 24px 80px rgb(12 32 68 / 24%);
+    color: #142747;
+}
+
+body.storefront-product .product-chat-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+body.storefront-product .product-chat-dialog::backdrop {
+    background: rgb(12 32 68 / 48%);
+    backdrop-filter: blur(3px);
+}
+
+body.storefront-product .product-chat-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 22px 18px;
+    border-bottom: 1px solid #e6edf5;
+}
+
+body.storefront-product .product-chat-dialog-header p {
+    color: #5478b7;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+body.storefront-product .product-chat-dialog-header h2 {
+    margin-top: 7px;
+    color: #142747;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+body.storefront-product .product-chat-dialog-header button {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    place-items: center;
+    border: 1px solid #dce5f0;
+    border-radius: 11px;
+    background: white;
+    color: #64758d;
+    box-shadow: none;
+    font-size: 22px;
+    line-height: 1;
+}
+
+body.storefront-product .product-chat-dialog-header button:hover {
+    background: #edf4ff;
+    color: #174fc3;
+}
+
+body.storefront-product .product-chat-dialog-body {
+    display: grid;
+    gap: 10px;
+    padding: 20px 22px;
+}
+
+body.storefront-product .product-chat-dialog-body strong {
+    overflow-wrap: anywhere;
+    color: #183652;
+    font-size: 15px;
+}
+
+body.storefront-product .product-chat-dialog-body > p:not([hidden]) {
+    color: #65758e;
+    font-size: 13px;
+    line-height: 1.65;
+}
+
+body.storefront-product .product-chat-dialog-body [data-product-chat-error] {
+    padding: 10px 12px;
+    border: 1px solid #fecdd3;
+    border-radius: 10px;
+    background: #fff1f2;
+    color: #be123c;
+}
+
+body.storefront-product .product-chat-dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 16px 22px 22px;
+    border-top: 1px solid #e6edf5;
+    background: #f8faff;
+}
+
+body.storefront-product .product-chat-dialog-footer button {
+    min-height: 42px;
+    padding: 9px 14px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 650;
+    transition: 160ms ease;
+}
+
+body.storefront-product .product-chat-dialog-footer a {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 14px;
+    border-radius: 11px;
+    background: linear-gradient(110deg, #1688ff, #3159ef 62%, #6454ec);
+    box-shadow: 0 7px 17px rgb(49 89 239 / 18%);
+    color: white;
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+    transition: 160ms ease;
+}
+
+body.storefront-product .product-chat-dialog-footer a:hover {
+    filter: brightness(.96);
+}
+
+body.storefront-product .product-chat-dialog-footer [data-product-chat-cancel] {
+    border-color: #d8e1ed;
+    background: white;
+    color: #51637d;
+    box-shadow: none;
+}
+
+body.storefront-product .product-chat-dialog-footer [data-product-chat-cancel]:hover {
+    background: #edf4ff;
+    color: #174fc3;
+}
+
+body.storefront-product .product-chat-dialog-footer [data-product-chat-confirm] {
+    background: linear-gradient(110deg, #1688ff, #3159ef 62%, #6454ec);
+    color: white;
+    box-shadow: 0 7px 17px rgb(49 89 239 / 18%);
+}
+
+body.storefront-product .product-chat-dialog-footer [data-product-chat-confirm]:hover {
+    filter: brightness(.96);
+}
+
+body.storefront-product .product-chat-dialog-footer button:disabled {
+    cursor: wait;
+    opacity: .65;
+}
+
+@media (max-width: 639px) {
+    body.storefront-product .product-buy-form > label {
+        flex-basis: 100%;
+    }
+
+    body.storefront-product .product-buy-actions {
+        width: 100%;
+        flex-basis: 100%;
+    }
+
+    body.storefront-product .product-chat-dialog-header,
+    body.storefront-product .product-chat-dialog-body,
+    body.storefront-product .product-chat-dialog-footer {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    body.storefront-product .product-chat-dialog-header h2 {
+        font-size: 17px;
+    }
 }

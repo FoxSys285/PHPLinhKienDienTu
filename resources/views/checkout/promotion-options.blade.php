@@ -26,7 +26,7 @@
     </article>
 @empty
     <div class="rounded-2xl border border-dashed border-slate-200 px-5 py-10 text-center">
-        <h3 class="text-base font-semibold text-slate-800">Chưa có ưu đãi còn hiệu lực</h3>
-        <p class="mt-2 text-sm leading-6 text-slate-500">Các chương trình mới sẽ được cập nhật tại đây.</p>
+        <h3 class="text-base font-semibold text-slate-800">Chưa có ưu đãi phù hợp với đơn hàng</h3>
+        <p class="mt-2 text-sm leading-6 text-slate-500">Hãy kiểm tra danh mục sản phẩm và mức chi tối thiểu của từng chương trình.</p>
     </div>
 @endforelse

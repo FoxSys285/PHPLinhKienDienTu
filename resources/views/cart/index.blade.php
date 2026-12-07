@@ -65,7 +65,7 @@
                                 @csrf
                                 @method('PATCH')
                                 <label class="text-xs font-semibold text-slate-500 lg:sr-only">Số lượng</label>
-                                <input aria-label="Số lượng {{ $item->product->name }}" type="number" name="quantity" min="{{ $item->product->moq }}" step="{{ $item->product->pack_size }}" value="{{ $item->quantity }}" class="cart-quantity-input w-24 rounded-xl border border-white/80 bg-white/65 px-2 py-2 text-center text-sm font-bold text-[#102653]" onchange="this.form.requestSubmit()">
+                                <input aria-label="Số lượng {{ $item->product->name }}" type="number" name="quantity" min="{{ $item->product->moq }}" step="1" value="{{ $item->quantity }}" class="cart-quantity-input w-24 rounded-xl border border-white/80 bg-white/65 px-2 py-2 text-center text-sm font-bold text-[#102653]" onchange="this.form.requestSubmit()">
                                 <button class="text-xs font-bold text-blue-700 hover:underline lg:hidden">Cập nhật</button>
                             </form>
 

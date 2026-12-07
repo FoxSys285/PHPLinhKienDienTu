@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Coupon;
+use App\Models\Manufacturer;
 use App\Models\Product;
 use App\Models\Review;
 use App\Models\StockAlert;
@@ -24,7 +25,6 @@ class StorefrontController extends Controller
     public function home(): View
     {
         return view('storefront.home', [
-            'featuredProducts' => Product::query()->where('is_active', true)->with(['category', 'priceTiers'])->latest()->take(8)->get(),
             'heroPromotions' => Coupon::query()->promoted()->available()->latest()->orderByDesc('id')->take(5)->get(),
             'showcaseProducts' => $this->showcaseProducts(),
         ]);
@@ -46,7 +46,7 @@ class StorefrontController extends Controller
     {
         abort_unless($product->is_active, 404);
 
-        $product->load(['category', 'priceTiers']);
+        $product->load(['category', 'manufacturer', 'priceTiers']);
         $product->setRelation('priceTiers', $product->priceTiers->where('price_group', 'retail')->values());
 
         return view('storefront.show', [
@@ -56,17 +56,10 @@ class StorefrontController extends Controller
                 ->where('category_id', $product->category_id)
                 ->where('id', '!=', $product->id)
                 ->where('is_active', true)
-                ->with(['category', 'priceTiers'])
+                ->with(['category', 'manufacturer', 'priceTiers'])
                 ->take(4)
                 ->get(),
             'reviews' => $product->reviews()
-                ->where(function (Builder $query) use ($request): void {
-                    $query->where('is_approved', true);
-
-                    if ($request->user()) {
-                        $query->orWhere('user_id', $request->user()->id);
-                    }
-                })
                 ->with('user')->latest()->orderByDesc('id')->take(8)->get(),
             'canReview' => $request->user() && $this->hasPurchasedProduct($request->user(), $product),
         ]);
@@ -171,10 +164,10 @@ class StorefrontController extends Controller
             'product_id' => $product->id,
             'user_id' => $request->user()->id,
             'video_url' => null,
-            'is_approved' => false,
+            'is_approved' => true,
         ]);
 
-        return redirect()->to($reviewUrl)->with('review_success', 'Đánh giá đã được lưu và đang chờ duyệt.');
+        return redirect()->to($reviewUrl)->with('review_success', 'Đánh giá đã được đăng thành công.');
     }
 
     private function hasPurchasedProduct(User $user, Product $product): bool
@@ -229,12 +222,12 @@ class StorefrontController extends Controller
                 $builder->where('name', 'like', "%{$term}%")
                     ->orWhere('sku', 'like', "%{$term}%")
                     ->orWhere('mpn', 'like', "%{$term}%")
-                    ->orWhere('brand', 'like', "%{$term}%");
+                    ->orWhereHas('manufacturer', fn (Builder $manufacturerQuery): Builder => $manufacturerQuery->where('name', 'like', "%{$term}%"));
             });
         }
 
-        if ($request->filled('brand')) {
-            $query->where('brand', $request->string('brand')->toString());
+        if ($request->filled('manufacturer_id')) {
+            $query->where('manufacturer_id', $request->integer('manufacturer_id'));
         }
 
         if ($request->boolean('in_stock')) {
@@ -262,9 +255,14 @@ class StorefrontController extends Controller
             default => $query->latest(),
         };
 
-        $products = $query->orderBy('id')->with(['category', 'priceTiers'])->paginate(16)->withQueryString();
-        $filters = (clone $filterQuery)
-            ->whereNotNull('brand')->distinct()->orderBy('brand')->pluck('brand');
+        $products = $query->orderBy('id')->with(['category', 'manufacturer', 'priceTiers'])->paginate(16)->withQueryString();
+        $manufacturerIds = (clone $filterQuery)
+            ->whereNotNull('manufacturer_id')->distinct()->pluck('manufacturer_id');
+        $filters = Manufacturer::query()
+            ->where('is_active', true)
+            ->whereIn('id', $manufacturerIds)
+            ->orderBy('name')
+            ->get(['id', 'name']);
         $specFilters = (clone $filterQuery)
             ->orderBy('id')
             ->take(500)
@@ -282,7 +280,7 @@ class StorefrontController extends Controller
                 ->whereIn('products.id', $products->getCollection()->modelKeys())
                 ->pluck('products.id')->all() ?? [],
             'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->get(),
-            'brands' => $filters,
+            'manufacturers' => $filters,
             'voucher' => $voucher,
             'vouchers' => $vouchers,
             'specFilters' => $specFilters,
@@ -300,7 +298,7 @@ class StorefrontController extends Controller
             ->where('is_active', true)
             ->whereNotNull('image_url')
             ->where('image_url', '!=', '')
-            ->with(['category', 'priceTiers'])
+            ->with(['category', 'manufacturer', 'priceTiers'])
             ->orderByRaw('CASE sku WHEN ? THEN 0 WHEN ? THEN 1 WHEN ? THEN 2 ELSE 3 END', $skus)
             ->latest()
             ->take(10)

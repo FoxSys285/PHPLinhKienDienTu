@@ -23,8 +23,8 @@
     <div class="mx-auto max-w-screen-2xl">
         <div class="mb-7">
             <p class="text-xs font-bold uppercase tracking-[.18em] text-blue-600">Quản lý kho</p>
-            <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-[#172554] sm:text-4xl">Tồn kho & kiểm kê</h1>
-            <p class="mt-2 text-sm text-slate-500">Kiểm soát hàng khả dụng, nhập kho và xem lại lịch sử từng giao dịch.</p>
+            <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-[#172554] sm:text-4xl">Nhập kho & xuất kho</h1>
+            <p class="mt-2 text-sm text-slate-500">Theo dõi tồn kho, ghi nhận nhập và xuất kho, xem lại lịch sử từng giao dịch.</p>
         </div>
 
         <div class="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -38,7 +38,7 @@
 
         @if ($errors->any())
             <div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
-                <p class="font-bold">Bộ lọc chưa hợp lệ.</p>
+                <p class="font-bold">Có thông tin chưa hợp lệ.</p>
                 <ul class="mt-2 list-inside list-disc">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -50,7 +50,7 @@
         <div class="grid items-start gap-5 2xl:grid-cols-[minmax(0,1.15fr)_minmax(360px,.85fr)]">
             <section class="overflow-hidden rounded-2xl border border-white/80 bg-white/80 shadow-sm">
                 <div class="border-b border-slate-100 p-5">
-                    <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-base font-extrabold text-[#172554]">Danh sách tồn kho</h2><p class="mt-1 text-xs text-slate-500">Chọn sản phẩm để ghi nhận nhập hàng hoặc kiểm kê.</p></div><span class="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">{{ number_format($products->total()) }} mặt hàng phù hợp</span></div>
+                    <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-base font-extrabold text-[#172554]">Danh sách tồn kho</h2><p class="mt-1 text-xs text-slate-500">Chọn sản phẩm để nhập hoặc xuất kho.</p></div><span class="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">{{ number_format($products->total()) }} mặt hàng phù hợp</span></div>
                     <form method="GET" class="mt-4 grid gap-3 sm:grid-cols-2">
                         @foreach (['activity_q', 'movement_type', 'date_from', 'date_to'] as $filterName)
                             @if (request()->filled($filterName))
@@ -59,7 +59,7 @@
                         @endforeach
                         <label class="grid gap-1.5 text-xs font-semibold text-slate-600 sm:col-span-2">
                             Tìm sản phẩm
-                            <input name="q" value="{{ old('q', request('q')) }}" placeholder="Tên, SKU hoặc thương hiệu" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                            <input name="q" value="{{ old('q', request('q')) }}" placeholder="Tên, SKU hoặc nhà cung cấp" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                         </label>
                         <label class="grid gap-1.5 text-xs font-semibold text-slate-600">
                             Danh mục
@@ -106,7 +106,12 @@
 
                 <div class="divide-y divide-slate-100">
                     @forelse ($products as $product)
-                        <details class="group px-5 py-4 transition open:bg-blue-50/25">
+                        @php
+                            $restoreTransactionForProduct = (string) old('inventory_product_id') === (string) $product->getKey();
+                            $restoreInboundForm = $restoreTransactionForProduct && old('type') === 'in';
+                            $restoreOutboundForm = $restoreTransactionForProduct && old('type') === 'out';
+                        @endphp
+                        <details @if ($restoreTransactionForProduct) open @endif class="group px-5 py-4 transition open:bg-blue-50/25">
                             <summary class="flex cursor-pointer list-none items-center justify-between gap-3">
                                 <span>
                                     <strong class="block text-sm font-bold text-[#172554]">{{ $product->name }}</strong>
@@ -121,39 +126,81 @@
                                 </span>
                             </summary>
 
-                            <form method="POST" action="{{ route('admin.inventory.store', $product) }}" class="mt-4 grid gap-3 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:grid-cols-2">
+                            <form method="POST" action="{{ route('admin.inventory.minimum-stock', $product) }}" class="mt-4 grid gap-3 rounded-2xl border border-amber-100 bg-amber-50/60 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                                 @csrf
+                                @method('PATCH')
                                 <label class="grid gap-1.5 text-[10px] font-bold text-slate-600">
-                                    Loại giao dịch
-                                    <select name="type" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
-                                        <option value="in">Nhập hàng (+)</option>
-                                        <option value="adjustment">Điều chỉnh / kiểm kê (+/-)</option>
-                                    </select>
+                                    Cảnh báo khi tồn khả dụng còn dưới
+                                    <input required type="number" name="minimum_stock" min="0" max="1000000" value="{{ $product->minimum_stock }}" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200">
+                                    @error('minimum_stock')<span role="alert" class="font-normal text-rose-700">{{ $message }}</span>@enderror
                                 </label>
-                                <label class="grid gap-1.5 text-[10px] font-bold text-slate-600">
-                                    Số lượng
-                                    <input required type="number" name="quantity" min="-1000000" max="1000000" value="1" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
-                                    <span class="font-normal text-slate-400">Điều chỉnh: nhập số dương để tăng, số âm để giảm.</span>
-                                </label>
-                                <label class="grid gap-1.5 text-[10px] font-bold text-slate-600">
-                                    Giá nhập / đơn vị (₫)
-                                    <input type="number" name="unit_cost" min="0" step="0.01" value="{{ old('unit_cost', $product->cost_price) }}" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
-                                    <span class="font-normal text-slate-400">Giá này cập nhật giá nhập bình quân khi nhập hàng.</span>
-                                </label>
-                                <label class="grid gap-1.5 text-[10px] font-bold text-slate-600">
-                                    Nhà cung cấp
-                                    <input name="supplier" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
-                                </label>
-                                <label class="grid gap-1.5 text-[10px] font-bold text-slate-600">
-                                    Số lô
-                                    <input name="lot_number" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
-                                </label>
-                                <label class="grid gap-1.5 text-[10px] font-bold text-slate-600 sm:col-span-2">
-                                    Lý do / ghi chú
-                                    <input required name="note" class="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
-                                </label>
-                                <button class="rounded-xl bg-[#172554] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-blue-900 sm:col-span-2">Lưu giao dịch kho</button>
+                                <button class="rounded-xl border border-amber-200 bg-white px-4 py-2.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100">Lưu ngưỡng tồn</button>
                             </form>
+
+                            <div class="mt-3 grid items-start gap-2 sm:grid-cols-2">
+                                <details name="inventory-action-{{ $product->getKey() }}" @if ($restoreInboundForm) open @endif class="group min-w-0 rounded-xl border border-emerald-200 bg-white">
+                                    <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-900 transition hover:bg-emerald-100">
+                                        <span>＋ Nhập kho</span>
+                                        <span aria-hidden="true">⌄</span>
+                                    </summary>
+                                    <form method="POST" action="{{ route('admin.inventory.store', $product) }}" class="grid min-w-0 gap-4 border-t border-emerald-100 p-4 xl:grid-cols-2">
+                                        @csrf
+                                        <input type="hidden" name="type" value="in">
+                                        <input type="hidden" name="inventory_product_id" value="{{ $product->getKey() }}">
+                                        <label class="grid min-w-0 gap-1.5 text-[10px] font-bold text-slate-600">
+                                            Số lượng nhập
+                                            <input required type="number" name="quantity" min="1" max="1000000" value="{{ $restoreInboundForm ? old('quantity', 1) : 1 }}" class="h-11 min-h-0 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200">
+                                            @error('quantity')<span role="alert" class="font-normal text-rose-700">{{ $message }}</span>@enderror
+                                            <span class="font-normal text-slate-400">Số lượng này sẽ được cộng vào tồn kho.</span>
+                                        </label>
+                                        <label class="grid min-w-0 gap-1.5 text-[10px] font-bold text-slate-600">
+                                            Giá nhập / đơn vị (₫)
+                                            <input type="number" name="unit_cost" min="0" step="0.01" value="{{ $restoreInboundForm ? old('unit_cost', $product->cost_price) : $product->cost_price }}" class="h-11 min-h-0 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                                            <span class="font-normal text-slate-400">Giá này cập nhật giá nhập bình quân.</span>
+                                        </label>
+                                        <label class="grid min-w-0 gap-1.5 text-[10px] font-bold text-slate-600 xl:col-span-2">
+                                            Nhà cung cấp
+                                            <select name="supplier" class="h-11 min-h-0 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                                                <option value="">{{ $product->manufacturer?->is_active ? 'Chọn nhà cung cấp' : 'Chưa gán nhà cung cấp đang hoạt động' }}</option>
+                                                @if ($product->manufacturer?->is_active)
+                                                    <option value="{{ $product->manufacturer->name }}" @selected($restoreInboundForm && old('supplier') === $product->manufacturer->name)>{{ $product->manufacturer->name }}</option>
+                                                @endif
+                                            </select>
+                                            @error('supplier')<span role="alert" class="font-normal text-rose-700">{{ $message }}</span>@enderror
+                                            <span class="font-normal text-slate-400">Chỉ hiện nhà cung cấp đang gắn với sản phẩm này.</span>
+                                        </label>
+                                        <label class="grid min-w-0 gap-1.5 text-[10px] font-bold text-slate-600 xl:col-span-2">
+                                            Lý do / ghi chú <span class="font-normal text-slate-400">(không bắt buộc)</span>
+                                            <input name="note" value="{{ $restoreInboundForm ? old('note') : '' }}" class="h-11 min-h-0 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                                        </label>
+                                        <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-800 xl:col-span-2">Ghi nhận nhập kho</button>
+                                    </form>
+                                </details>
+
+                                <details name="inventory-action-{{ $product->getKey() }}" @if ($restoreOutboundForm) open @endif class="group min-w-0 rounded-xl border border-rose-200 bg-white">
+                                    <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl bg-rose-50 px-4 py-3 text-xs font-bold text-rose-900 transition hover:bg-rose-100">
+                                        <span>− Xuất kho</span>
+                                        <span aria-hidden="true">⌄</span>
+                                    </summary>
+                                    <form method="POST" action="{{ route('admin.inventory.store', $product) }}" class="grid min-w-0 gap-4 border-t border-rose-100 p-4 xl:grid-cols-2">
+                                        @csrf
+                                        <input type="hidden" name="type" value="out">
+                                        <input type="hidden" name="inventory_product_id" value="{{ $product->getKey() }}">
+                                        <label class="grid min-w-0 gap-1.5 text-[10px] font-bold text-slate-600">
+                                            Số lượng xuất
+                                            <input required type="number" name="quantity" min="1" max="1000000" value="{{ $restoreOutboundForm ? old('quantity', 1) : 1 }}" class="h-11 min-h-0 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-200">
+                                            @error('quantity')<span role="alert" class="font-normal text-rose-700">{{ $message }}</span>@enderror
+                                            <span class="font-normal text-slate-400">Số lượng này sẽ được trừ khỏi tồn khả dụng.</span>
+                                        </label>
+                                        <label class="grid min-w-0 gap-1.5 text-[10px] font-bold text-slate-600 xl:col-span-2">
+                                            Lý do / ghi chú <span class="font-normal text-rose-700">(bắt buộc)</span>
+                                            <input required name="note" value="{{ $restoreOutboundForm ? old('note') : '' }}" class="h-11 min-h-0 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-200">
+                                            @error('note')<span role="alert" class="font-normal text-rose-700">{{ $message }}</span>@enderror
+                                        </label>
+                                        <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-rose-700 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-rose-800 xl:col-span-2">Ghi nhận xuất kho</button>
+                                    </form>
+                                </details>
+                            </div>
                         </details>
                     @empty
                         <div class="grid justify-items-center gap-2 px-4 py-10 text-center">

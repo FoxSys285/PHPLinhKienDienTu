@@ -13,11 +13,8 @@ export function initializePromotionCarousels() {
         const status = carousel.querySelector('[data-promotion-carousel-status]');
         const promotionTitle = carousel.querySelector('[data-home-promotion-title]');
         const promotionDescription = carousel.querySelector('[data-home-promotion-description]');
-        const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
         let activeIndex = 0;
         let rotationTimer;
-        let isFocused = false;
-        let isHovered = carousel.matches(':hover');
         let isOnscreen = true;
         let touchStart;
 
@@ -30,13 +27,14 @@ export function initializePromotionCarousels() {
         const scheduleRotation = () => {
             clearRotation();
 
-            if (!isFocused && !isHovered && isOnscreen && !document.hidden && !motionPreference.matches) {
-                rotationTimer = window.setTimeout(() => showSlide(activeIndex + 1), 6000);
+            if (isOnscreen && !document.hidden) {
+                rotationTimer = window.setTimeout(() => showSlide(activeIndex + 1), 3000);
             }
         };
 
         const showSlide = (index, announce = false) => {
             const nextIndex = (index + slides.length) % slides.length;
+            const shouldAnimateCopy = activeIndex !== nextIndex;
 
             slides.forEach((slide, slideIndex) => {
                 const isActive = slideIndex === nextIndex;
@@ -55,6 +53,15 @@ export function initializePromotionCarousels() {
 
             if (promotionDescription) {
                 promotionDescription.textContent = slides[activeIndex].dataset.promotionDescription ?? '';
+            }
+
+            if (shouldAnimateCopy) {
+                [promotionTitle, promotionDescription].forEach((element) => {
+                    if (element) {
+                        element.removeAttribute('data-entering');
+                        window.requestAnimationFrame(() => element.setAttribute('data-entering', ''));
+                    }
+                });
             }
 
             if (announce && status) {
@@ -90,23 +97,6 @@ export function initializePromotionCarousels() {
             }
         });
 
-        carousel.addEventListener('focusin', () => {
-            isFocused = true;
-            scheduleRotation();
-        });
-        carousel.addEventListener('focusout', (event) => {
-            isFocused = Boolean(event.relatedTarget && carousel.contains(event.relatedTarget));
-            scheduleRotation();
-        });
-        carousel.addEventListener('mouseenter', () => {
-            isHovered = true;
-            scheduleRotation();
-        });
-        carousel.addEventListener('mouseleave', () => {
-            isHovered = false;
-            scheduleRotation();
-        });
-
         carousel.addEventListener('touchstart', (event) => {
             touchStart = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : undefined;
             clearRotation();
@@ -137,7 +127,6 @@ export function initializePromotionCarousels() {
             observer.observe(carousel);
         }
 
-        motionPreference.addEventListener('change', scheduleRotation);
         document.addEventListener('visibilitychange', scheduleRotation);
         window.addEventListener('pagehide', clearRotation);
         window.addEventListener('pageshow', scheduleRotation);

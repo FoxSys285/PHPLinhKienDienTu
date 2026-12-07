@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CategoryController extends Controller
@@ -25,7 +26,6 @@ class CategoryController extends Controller
                 $term = '%'.$request->string('q')->toString().'%';
                 $query->where(function (Builder $query) use ($term): void {
                     $query->where('name', 'like', $term)
-                        ->orWhere('slug', 'like', $term)
                         ->orWhere('description', 'like', $term);
                 });
             })
@@ -43,6 +43,7 @@ class CategoryController extends Controller
     {
         return view('admin.categories.form', [
             'category' => new Category,
+            'icons' => Category::ICONS,
             'parents' => $this->parentOptions(),
         ]);
     }
@@ -53,7 +54,7 @@ class CategoryController extends Controller
 
         DB::transaction(function () use ($data, $auditLogs, $request): void {
             $category = Category::query()->create($data);
-            $auditLogs->record('category.created', $category, null, $category->only(['name', 'slug', 'parent_id', 'is_active']), $request->user());
+            $auditLogs->record('category.created', $category, null, $category->only(['name', 'slug', 'icon', 'parent_id', 'is_active']), $request->user());
         });
 
         return redirect()->route('admin.categories.index')->with('success', 'Danh mục đã được tạo.');
@@ -63,6 +64,7 @@ class CategoryController extends Controller
     {
         return view('admin.categories.form', [
             'category' => $category,
+            'icons' => Category::ICONS,
             'parents' => $this->parentOptions($category),
         ]);
     }
@@ -70,11 +72,11 @@ class CategoryController extends Controller
     public function update(Request $request, Category $category, AuditLogService $auditLogs): RedirectResponse
     {
         $data = $this->validatedData($request, $category);
-        $oldValues = $category->only(['name', 'slug', 'parent_id', 'description', 'sort_order', 'is_active']);
+        $oldValues = $category->only(['name', 'slug', 'icon', 'parent_id', 'description', 'sort_order', 'is_active']);
 
         DB::transaction(function () use ($category, $data, $auditLogs, $oldValues, $request): void {
             $category->update($data);
-            $auditLogs->record('category.updated', $category, $oldValues, $category->only(['name', 'slug', 'parent_id', 'description', 'sort_order', 'is_active']), $request->user());
+            $auditLogs->record('category.updated', $category, $oldValues, $category->only(['name', 'slug', 'icon', 'parent_id', 'description', 'sort_order', 'is_active']), $request->user());
         });
 
         return redirect()->route('admin.categories.index')->with('success', 'Danh mục đã được cập nhật.');
@@ -89,7 +91,7 @@ class CategoryController extends Controller
                 return false;
             }
 
-            $auditLogs->record('category.deleted', $lockedCategory, $lockedCategory->only(['name', 'slug', 'parent_id', 'description', 'sort_order', 'is_active']), null, $request->user());
+            $auditLogs->record('category.deleted', $lockedCategory, $lockedCategory->only(['name', 'slug', 'icon', 'parent_id', 'description', 'sort_order', 'is_active']), null, $request->user());
             $lockedCategory->delete();
 
             return true;
@@ -106,6 +108,7 @@ class CategoryController extends Controller
      * @return array{
      *     name: string,
      *     slug: string,
+     *     icon: string,
      *     parent_id: int|null,
      *     description: string|null,
      *     sort_order: int,
@@ -114,42 +117,56 @@ class CategoryController extends Controller
      */
     private function validatedData(Request $request, ?Category $category = null): array
     {
-        if (blank($request->input('slug'))) {
-            $request->merge(['slug' => Str::slug((string) $request->input('name'))]);
-        }
-
         $disallowedParentIds = $category
             ? [$category->getKey(), ...$this->descendantIds($category)]
             : [];
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'slug' => [
-                'required',
-                'string',
-                'max:255',
-                'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/',
-                Rule::unique('categories', 'slug')->ignore($category),
-            ],
+            'icon' => ['required', 'string', Rule::in(array_keys(Category::ICONS))],
             'parent_id' => ['nullable', 'integer', 'exists:categories,id', Rule::notIn($disallowedParentIds)],
             'description' => ['nullable', 'string', 'max:10000'],
             'sort_order' => ['required', 'integer', 'min:0', 'max:4294967295'],
             'is_active' => ['nullable', 'boolean'],
         ], [
-            'slug.regex' => 'Slug chỉ được chứa chữ thường, số và dấu gạch ngang.',
-            'slug.unique' => 'Slug này đã được sử dụng.',
+            'icon.required' => 'Vui lòng chọn biểu tượng cho danh mục.',
+            'icon.in' => 'Biểu tượng danh mục không hợp lệ.',
             'parent_id.exists' => 'Danh mục cha không tồn tại.',
             'parent_id.not_in' => 'Không thể chọn chính danh mục hoặc danh mục con làm danh mục cha.',
         ]);
 
+        $slug = $category?->slug ?? $this->uniqueSlug($data['name']);
+
         return [
             'name' => $data['name'],
-            'slug' => $data['slug'],
+            'slug' => $slug,
+            'icon' => $data['icon'],
             'parent_id' => filled($data['parent_id'] ?? null) ? (int) $data['parent_id'] : null,
             'description' => $data['description'] ?? null,
             'sort_order' => (int) $data['sort_order'],
             'is_active' => $request->boolean('is_active'),
         ];
+    }
+
+    private function uniqueSlug(string $name): string
+    {
+        $baseSlug = Str::slug($name);
+
+        if ($baseSlug === '') {
+            throw ValidationException::withMessages([
+                'name' => 'Tên danh mục cần có chữ cái hoặc chữ số để tạo đường dẫn.',
+            ]);
+        }
+
+        $slug = $baseSlug;
+        $suffix = 2;
+
+        while (Category::query()->where('slug', $slug)->exists()) {
+            $slug = $baseSlug.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
     }
 
     /** @return Collection<int, Category> */

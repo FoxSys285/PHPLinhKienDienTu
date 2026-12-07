@@ -17,7 +17,7 @@
             <form method="GET" action="{{ route('admin.categories.index') }}" class="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto_auto] sm:items-end">
                 <label class="grid gap-1.5 text-xs font-semibold text-slate-600">
                     Tìm danh mục
-                    <input name="q" value="{{ request('q') }}" placeholder="Tên, slug hoặc mô tả" class="min-h-11 rounded-xl border-slate-200 px-3 py-2.5 text-sm font-normal">
+                    <input name="q" value="{{ request('q') }}" placeholder="Tên hoặc mô tả" class="min-h-11 rounded-xl border-slate-200 px-3 py-2.5 text-sm font-normal">
                 </label>
                 <label class="grid gap-1.5 text-xs font-semibold text-slate-600">
                     Trạng thái
@@ -54,11 +54,17 @@
                         @forelse ($categories as $category)
                             <tr class="align-top hover:bg-blue-50/30">
                                 <td class="max-w-sm px-5 py-4">
-                                    <strong class="block text-sm font-bold text-[#172554]">{{ $category->name }}</strong>
-                                    <span class="mt-1 block font-mono text-xs text-slate-500">{{ $category->slug }}</span>
-                                    @if ($category->description)
-                                        <span class="mt-1 line-clamp-2 block text-xs text-slate-500">{{ $category->description }}</span>
-                                    @endif
+                                    <div class="flex items-start gap-3">
+                                        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700">
+                                            <x-category-icon :slug="$category->slug" :icon="$category->icon" size="size-5" />
+                                        </span>
+                                        <div class="min-w-0">
+                                            <strong class="block text-sm font-bold text-[#172554]">{{ $category->name }}</strong>
+                                            @if ($category->description)
+                                                <span class="mt-1 line-clamp-2 block text-xs text-slate-500">{{ $category->description }}</span>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="px-5 py-4 text-slate-600">{{ $category->parent?->name ?? '—' }}</td>
                                 <td class="px-5 py-4 tabular-nums text-slate-700">{{ number_format($category->products_count) }}</td>

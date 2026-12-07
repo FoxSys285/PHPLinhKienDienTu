@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Cart;
 use App\Models\Coupon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Validation\ValidationException;
 
 class PromotionService
@@ -12,19 +13,18 @@ class PromotionService
     /** @return array{subtotal: float, coupon: ?Coupon, discount: float, shipping: float, vat: float, total: float, eligible: array<int, array{coupon: Coupon, discount: float}>} */
     public function quote(Cart $cart, ?string $code = null): array
     {
-        $cart->loadMissing('items.product.priceTiers', 'items.product.category');
-        $lines = [];
+        return $this->select($this->linesForCart($cart), $code);
+    }
 
-        foreach ($cart->items as $item) {
-            if ($item->product) {
-                $lines[] = [
-                    'category_slug' => $item->product->category?->slug,
-                    'line_total' => round($item->product->priceFor((int) $item->quantity) * $item->quantity, 2),
-                ];
-            }
-        }
+    /** @return EloquentCollection<int, Coupon> */
+    public function eligibleForCart(Cart $cart): EloquentCollection
+    {
+        $lines = $this->linesForCart($cart);
 
-        return $this->select($lines, $code);
+        return Coupon::query()->promoted()->available()
+            ->orderBy('sort_order')->orderBy('id')->get()
+            ->filter(fn (Coupon $coupon): bool => $coupon->discountFor($this->eligibleSubtotal($coupon, $lines)) > 0)
+            ->values();
     }
 
     /**
@@ -44,11 +44,7 @@ class PromotionService
         $manualIsValid = $code === '';
 
         foreach ($coupons as $coupon) {
-            $eligibleSubtotal = (float) array_sum(array_map(
-                fn (array $line): float => empty($coupon->category_slugs) || in_array($line['category_slug'], $coupon->category_slugs, true) ? $line['line_total'] : 0.0,
-                $lines,
-            ));
-            $discount = $coupon->discountFor($eligibleSubtotal);
+            $discount = $coupon->discountFor($this->eligibleSubtotal($coupon, $lines));
 
             if ($discount <= 0) {
                 continue;
@@ -68,6 +64,35 @@ class PromotionService
         }
 
         return [...$best, 'eligible' => $eligible];
+    }
+
+    /** @return array<int, array{category_slug: ?string, line_total: float}> */
+    private function linesForCart(Cart $cart): array
+    {
+        $cart->loadMissing('items.product.priceTiers', 'items.product.category');
+        $lines = [];
+
+        foreach ($cart->items as $item) {
+            if ($item->product) {
+                $lines[] = [
+                    'category_slug' => $item->product->category?->slug,
+                    'line_total' => round($item->product->priceFor((int) $item->quantity) * $item->quantity, 2),
+                ];
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @param  array<int, array{category_slug: ?string, line_total: float}>  $lines
+     */
+    private function eligibleSubtotal(Coupon $coupon, array $lines): float
+    {
+        return (float) array_sum(array_map(
+            fn (array $line): float => empty($coupon->category_slugs) || in_array($line['category_slug'], $coupon->category_slugs, true) ? $line['line_total'] : 0.0,
+            $lines,
+        ));
     }
 
     /** @return array{shipping: float, vat: float, total: float} */

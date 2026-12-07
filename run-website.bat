@@ -45,6 +45,26 @@ if not exist "%~dp0.env" (
 )
 
 set "PATH=%PHP_DIR%;%NODE_DIR%;%PATH%"
+
+findstr /r "^REVERB_APP_KEY=." "%~dp0.env" >nul
+if errorlevel 1 goto configure_reverb
+findstr /x "BROADCAST_CONNECTION=reverb" "%~dp0.env" >nul
+if errorlevel 1 goto configure_reverb
+goto reverb_configured
+
+:configure_reverb
+echo Configuring Laravel Reverb for real-time chat. Please wait...
+set "BROADCAST_CONNECTION=log"
+call php artisan reverb:install --no-interaction
+set "REVERB_INSTALL_EXIT_CODE=%ERRORLEVEL%"
+set "BROADCAST_CONNECTION="
+if not "%REVERB_INSTALL_EXIT_CODE%"=="0" (
+    echo Reverb setup failed. Check the errors above.
+    pause
+    exit /b 1
+)
+
+:reverb_configured
 echo Building website CSS and JavaScript. Please wait...
 call npm.cmd run build
 if errorlevel 1 (
@@ -62,9 +82,9 @@ if exist "%~dp0public\hot" (
 )
 
 curl.exe --fail --silent --output NUL --max-time 5 http://127.0.0.1:8000
-if not errorlevel 1 goto website_ready
+if not errorlevel 1 goto check_reverb
 
-start "Laravel website - close this window to stop" /D "%~dp0" "%ComSpec%" /d /k node node_modules/concurrently/dist/bin/index.js --kill-others --names=server,queue "php artisan serve --host=127.0.0.1 --port=8000 --tries=1 --no-interaction" "php artisan queue:listen --tries=1 --timeout=0 --no-interaction"
+start "Laravel website - close this window to stop" /D "%~dp0" "%ComSpec%" /d /k node node_modules/concurrently/dist/bin/index.js --kill-others --names=server,queue,reverb,scheduler "php artisan serve --host=127.0.0.1 --port=8000 --tries=1 --no-interaction" "php artisan queue:listen --tries=1 --timeout=0 --no-interaction" "php artisan reverb:start --host=127.0.0.1 --port=8080 --no-interaction" "php artisan schedule:work --no-interaction"
 
 set /a WAIT_COUNT=0
 :wait_for_server
@@ -81,6 +101,13 @@ echo Could not reach http://127.0.0.1:8000 within 30 seconds.
 echo Check the Laravel development server window for errors.
 pause
 exit /b 1
+
+:check_reverb
+powershell.exe -NoLogo -NoProfile -NonInteractive -Command "if (Test-NetConnection -ComputerName '127.0.0.1' -Port 8080 -InformationLevel Quiet) { exit 0 } else { exit 1 }"
+if not errorlevel 1 goto website_ready
+
+start "Laravel Reverb - close this window to stop" /D "%~dp0" "%ComSpec%" /d /k php artisan reverb:start --host=127.0.0.1 --port=8080 --no-interaction
+goto website_ready
 
 :website_ready
 start "" http://127.0.0.1:8000

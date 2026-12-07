@@ -3,6 +3,11 @@
 @section('title', $category->exists ? 'Sửa danh mục' : 'Thêm danh mục')
 
 @section('content')
+    @php
+        $slugForDefaultIcon = $category->slug ?? \Illuminate\Support\Str::slug(old('name', ''));
+        $selectedIcon = old('icon', $category->icon ?? (isset($icons[$slugForDefaultIcon]) ? $slugForDefaultIcon : 'default'));
+    @endphp
+
     <div class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
         <a href="{{ route('admin.categories.index') }}" class="text-xs font-bold text-blue-800">← Danh sách danh mục</a>
         <div class="mb-6 mt-3">
@@ -22,12 +27,24 @@
                     <input required name="name" value="{{ old('name', $category->name) }}" maxlength="255" class="min-h-11 rounded-xl border-slate-300 px-3 py-2.5 text-sm font-normal">
                     @error('name')<span role="alert" class="font-normal text-rose-700">{{ $message }}</span>@enderror
                 </label>
-                <label class="grid gap-1.5 text-xs font-semibold text-slate-600">
-                    Slug
-                    <input @if ($category->exists) required @endif name="slug" value="{{ old('slug', $category->slug) }}" maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="vi-du-danh-muc" class="min-h-11 rounded-xl border-slate-300 px-3 py-2.5 font-mono text-sm font-normal">
-                    <span class="font-normal text-slate-500">Để trống khi tạo mới để dùng slug từ tên danh mục.</span>
-                    @error('slug')<span role="alert" class="font-normal text-rose-700">{{ $message }}</span>@enderror
-                </label>
+                <fieldset class="grid gap-2 sm:col-span-2">
+                    <legend class="text-xs font-semibold text-slate-600">Biểu tượng danh mục</legend>
+                    <p class="text-xs font-normal text-slate-500">Biểu tượng này hiển thị tại cửa hàng và trong danh sách quản trị.</p>
+                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        @foreach ($icons as $iconKey => $iconLabel)
+                            <label class="cursor-pointer">
+                                <input type="radio" name="icon" value="{{ $iconKey }}" @checked($selectedIcon === $iconKey) class="peer sr-only">
+                                <span class="flex min-h-[68px] items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-violet-300 peer-checked:border-violet-500 peer-checked:bg-violet-50 peer-checked:text-violet-900 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet-500">
+                                    <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-violet-700">
+                                        <x-category-icon :slug="$iconKey" :icon="$iconKey" size="size-5" />
+                                    </span>
+                                    <span>{{ $iconLabel }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('icon')<span role="alert" class="text-xs font-normal text-rose-700">{{ $message }}</span>@enderror
+                </fieldset>
                 <label class="grid gap-1.5 text-xs font-semibold text-slate-600">
                     Danh mục cha
                     <select name="parent_id" class="min-h-11 rounded-xl border-slate-300 px-3 py-2.5 text-sm font-normal">

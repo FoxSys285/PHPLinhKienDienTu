@@ -242,7 +242,7 @@ function initializeScrollReveals(storefront, allowsMotion, animate) {
         });
     }, { threshold: 0.06 });
 
-    const targets = storefront.querySelectorAll('.home-section > .store-section-heading, .home-category-tile, [data-product-card], .support-topic-card, .product-detail-card, .promotion-offer-card');
+    const targets = storefront.querySelectorAll('.home-information-section, .home-section > .store-section-heading, .home-category-tile, [data-product-card], .support-topic-card, .product-detail-card, .promotion-offer-card');
     targets.forEach((target) => {
         if (target.getBoundingClientRect().top >= window.innerHeight) {
             observer.observe(target);
@@ -366,7 +366,7 @@ function initializeCartFeedback(storefront, allowsMotion, finePointer, animate) 
         lastButton?.focus({ preventScroll: true });
     });
 
-    const updateCartCount = (count) => {
+    const updateCartProductCount = (count) => {
         storefront.querySelectorAll('[data-cart-count]').forEach((badge) => {
             badge.textContent = String(count);
             if (badge.hasAttribute('data-cart-badge')) {
@@ -480,12 +480,13 @@ function initializeCartFeedback(storefront, allowsMotion, finePointer, animate) 
                         ? Object.values(result.errors ?? {}).flat().join(' ') || 'Vui lòng kiểm tra lại số lượng.'
                         : 'Chưa xác nhận được kết quả. Vui lòng kiểm tra giỏ hàng trước khi thử lại.');
                 }
-                if (!Number.isInteger(result.cart_count) || result.cart_count < 0) {
+                if (!Number.isInteger(result.cart_count) || result.cart_count < 0
+                    || !Number.isInteger(result.cart_product_count) || result.cart_product_count < 0) {
                     throw new Error('Chưa xác nhận được kết quả. Vui lòng kiểm tra giỏ hàng trước khi thử lại.');
                 }
 
                 succeeded = true;
-                updateCartCount(result.cart_count);
+                updateCartProductCount(result.cart_product_count);
                 flyToCart(form);
                 button.classList.add('is-cart-success');
                 button.replaceChildren(document.createTextNode(iconOnly ? '✓' : '✓ Đã thêm'));
@@ -493,7 +494,7 @@ function initializeCartFeedback(storefront, allowsMotion, finePointer, animate) 
                 const productName = form.dataset.productName || 'Sản phẩm';
                 notice.querySelector('[data-cart-notice-message]').textContent = productName;
                 notice.hidden = false;
-                live.textContent = `${productName} đã được thêm vào giỏ. Giỏ hàng có ${result.cart_count} sản phẩm.`;
+                live.textContent = `${productName} đã được thêm vào giỏ. Giỏ hàng có ${result.cart_product_count} sản phẩm.`;
             } catch (error) {
                 const feedback = document.createElement('p');
                 feedback.dataset.cartError = '';

@@ -42,7 +42,7 @@ class InventoryController extends Controller
                 $query->where(fn (Builder $builder) => $builder
                     ->where('name', 'like', $term)
                     ->orWhere('sku', 'like', $term)
-                    ->orWhere('brand', 'like', $term));
+                    ->orWhereHas('manufacturer', fn (Builder $manufacturerQuery) => $manufacturerQuery->where('name', 'like', $term)));
             })
             ->when(isset($filters['category_id']), fn (Builder $query) => $query->where('category_id', $filters['category_id']))
             ->when(isset($filters['product_status']), fn (Builder $query) => $query->where('is_active', $filters['product_status'] === 'active'))
@@ -51,6 +51,7 @@ class InventoryController extends Controller
                 ->whereRaw('stock > reserved_stock AND stock <= reserved_stock + minimum_stock'))
             ->when(($filters['stock_status'] ?? null) === 'normal', fn (Builder $query) => $query
                 ->whereRaw('stock > reserved_stock + minimum_stock'))
+            ->with('manufacturer:id,name,is_active')
             ->withCount('inventoryMovements')
             ->when(($filters['sort'] ?? 'stock_asc') === 'stock_desc', fn (Builder $query) => $query->orderByDesc('stock'))
             ->when(($filters['sort'] ?? 'stock_asc') === 'name', fn (Builder $query) => $query->orderBy('name'))
@@ -98,20 +99,21 @@ class InventoryController extends Controller
 
     public function store(Request $request, Product $product, AuditLogService $auditLogs): RedirectResponse
     {
+        $supportedSupplierNames = $product->manufacturer()
+            ->where('is_active', true)
+            ->pluck('name')
+            ->all();
+
         $data = $request->validate([
-            'type' => ['required', 'in:in,adjustment'],
-            'quantity' => ['required', 'integer', 'between:-1000000,1000000', 'not_in:0'],
-            'unit_cost' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
-            'supplier' => ['nullable', 'string', 'max:255'],
+            'type' => ['required', Rule::in(['in', 'out'])],
+            'quantity' => ['required', 'integer', 'between:1,1000000'],
+            'unit_cost' => ['exclude_unless:type,in', 'nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'supplier' => ['exclude_unless:type,in', 'nullable', 'string', 'max:255', Rule::in($supportedSupplierNames)],
             'lot_number' => ['nullable', 'string', 'max:120'],
-            'note' => ['nullable', 'string', 'max:1000'],
+            'note' => ['required_if:type,out', 'nullable', 'string', 'max:1000'],
         ]);
 
         $quantity = (int) $data['quantity'];
-
-        if ($data['type'] === 'in' && $quantity < 1) {
-            throw ValidationException::withMessages(['quantity' => 'Phiếu nhập kho cần số lượng dương.']);
-        }
 
         $notifySubscribers = false;
 
@@ -119,7 +121,7 @@ class InventoryController extends Controller
             $lockedProduct = Product::query()->lockForUpdate()->findOrFail($product->id);
             $oldStock = $lockedProduct->stock;
             $oldCostPrice = $lockedProduct->cost_price;
-            $stockChange = $data['type'] === 'in' ? abs($quantity) : $quantity;
+            $stockChange = $data['type'] === 'in' ? $quantity : -$quantity;
             $newStock = $lockedProduct->stock + $stockChange;
             $inboundUnitCost = $data['type'] === 'in'
                 ? (isset($data['unit_cost']) ? (float) $data['unit_cost'] : ($lockedProduct->cost_price !== null ? (float) $lockedProduct->cost_price : null))
@@ -127,7 +129,7 @@ class InventoryController extends Controller
             $movementUnitCost = $data['type'] === 'in' ? $inboundUnitCost : $lockedProduct->cost_price;
 
             if ($newStock < $lockedProduct->reserved_stock) {
-                throw ValidationException::withMessages(['quantity' => 'Tồn kho không thể thấp hơn số lượng đang giữ cho đơn hàng.']);
+                throw ValidationException::withMessages(['quantity' => 'Tồn kho khả dụng không đủ cho số lượng xuất.']);
             }
 
             $updates = ['stock' => $newStock];
@@ -159,6 +161,29 @@ class InventoryController extends Controller
         }
 
         return back()->with('success', 'Tồn kho đã được cập nhật và ghi nhật ký.');
+    }
+
+    public function updateMinimumStock(Request $request, Product $product, AuditLogService $auditLogs): RedirectResponse
+    {
+        $data = $request->validate([
+            'minimum_stock' => ['required', 'integer', 'min:0', 'max:1000000'],
+        ]);
+
+        DB::transaction(function () use ($request, $product, $data, $auditLogs): void {
+            $lockedProduct = Product::query()->lockForUpdate()->findOrFail($product->id);
+            $oldMinimumStock = $lockedProduct->minimum_stock;
+            $lockedProduct->update(['minimum_stock' => (int) $data['minimum_stock']]);
+
+            $auditLogs->record(
+                'inventory.minimum_stock_updated',
+                $lockedProduct,
+                ['minimum_stock' => $oldMinimumStock],
+                ['minimum_stock' => $lockedProduct->minimum_stock],
+                $request->user(),
+            );
+        });
+
+        return back()->with('success', 'Ngưỡng tồn tối thiểu đã được cập nhật.');
     }
 
     private function notifyRestockSubscribers(Product $product): void

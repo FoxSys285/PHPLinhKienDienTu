@@ -46,9 +46,9 @@ class OrderService
 
                 $quantity = (int) $cartItem->quantity;
 
-                if ($quantity < $product->moq || $quantity % max(1, $product->pack_size) !== 0) {
+                if ($quantity < $product->moq) {
                     throw ValidationException::withMessages([
-                        'cart' => "{$product->name}: số lượng phải từ {$product->moq} và theo bội số đóng gói {$product->pack_size}.",
+                        'cart' => "{$product->name}: số lượng tối thiểu là {$product->moq}.",
                     ]);
                 }
 
@@ -98,7 +98,7 @@ class OrderService
                 'vat_total' => $vat,
                 'total' => $subtotal - $discount + $shipping + $vat,
                 'customer_note' => $data['customer_note'] ?? null,
-                'reserved_until' => $onlinePayment ? now()->addMinutes(15) : null,
+                'reserved_until' => $onlinePayment ? now()->addMinutes(10) : null,
             ]);
             $this->auditLogs->record('order.created', $order, null, ['status' => $order->status, 'total' => $order->total], $user);
 
@@ -121,7 +121,7 @@ class OrderService
                         'type' => 'reserve',
                         'quantity' => (int) $line['quantity'],
                         'reference' => $order->order_number,
-                        'note' => 'Giữ hàng trong 15 phút chờ thanh toán.',
+                        'note' => 'Giữ hàng trong 10 phút chờ thanh toán.',
                     ]);
                 }
             }
@@ -184,9 +184,9 @@ class OrderService
 
                 $quantity = (int) $cartItem->quantity;
 
-                if ($quantity < $product->moq || $quantity % max(1, $product->pack_size) !== 0) {
+                if ($quantity < $product->moq) {
                     throw ValidationException::withMessages([
-                        'cart' => "{$product->name}: số lượng phải từ {$product->moq} và theo bội số đóng gói {$product->pack_size}.",
+                        'cart' => "{$product->name}: số lượng tối thiểu là {$product->moq}.",
                     ]);
                 }
 
@@ -252,7 +252,7 @@ class OrderService
                     ],
                     'lines' => $lines,
                 ],
-                'expires_at' => now()->addMinutes(15),
+                'expires_at' => now()->addMinutes(10),
             ]);
 
             foreach ($lines as $line) {
@@ -267,7 +267,7 @@ class OrderService
                     'type' => 'reserve',
                     'quantity' => $line['quantity'],
                     'reference' => 'PAYOS-'.$orderCode,
-                    'note' => 'Giữ hàng trong 15 phút chờ xác nhận thanh toán PayOS.',
+                    'note' => 'Giữ hàng trong 10 phút chờ xác nhận thanh toán PayOS.',
                 ]);
             }
 
@@ -520,7 +520,7 @@ class OrderService
                 throw ValidationException::withMessages(['status' => 'Đơn hàng không ở trạng thái chờ xác nhận.']);
             }
 
-            if ($order->status === 'pending_payment' && $order->reserved_until?->isPast()) {
+            if ($order->status === 'pending_payment' && $order->payment_status === 'pending' && $order->reserved_until?->isPast()) {
                 $this->releaseReservations($order, $staff);
                 $previousStatus = $order->status;
                 $order->update([
@@ -954,6 +954,7 @@ class OrderService
     {
         $expiredOrders = Order::query()
             ->where('status', 'pending_payment')
+            ->where('payment_status', 'pending')
             ->whereNotNull('reserved_until')
             ->where('reserved_until', '<=', now())
             ->with('items')
@@ -963,7 +964,12 @@ class OrderService
             $wasCancelled = DB::transaction(function () use ($order): bool {
                 $lockedOrder = Order::query()->with('items')->lockForUpdate()->find($order->id);
 
-                if (! $lockedOrder || $lockedOrder->status !== 'pending_payment' || $lockedOrder->reserved_until?->isFuture()) {
+                if (
+                    ! $lockedOrder
+                    || $lockedOrder->status !== 'pending_payment'
+                    || $lockedOrder->payment_status !== 'pending'
+                    || $lockedOrder->reserved_until?->isFuture()
+                ) {
                     return false;
                 }
 

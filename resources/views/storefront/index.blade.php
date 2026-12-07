@@ -118,10 +118,10 @@
                     </select>
                 </label>
 
-                <label class="grid gap-1 text-[11px] font-bold text-[#142747]">Thương hiệu
-                    <select name="brand" class="w-full rounded-lg border border-[#d7e1ef] bg-white px-2.5 py-2 text-xs font-normal text-slate-700 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100">
-                        <option value="">Tất cả thương hiệu</option>
-                        @foreach($brands as $brand)<option value="{{ $brand }}" @selected(request('brand') === $brand)>{{ $brand }}</option>@endforeach
+                <label class="grid gap-1 text-[11px] font-bold text-[#142747]">Nhà cung cấp
+                    <select name="manufacturer_id" class="w-full rounded-lg border border-[#d7e1ef] bg-white px-2.5 py-2 text-xs font-normal text-slate-700 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                        <option value="">Tất cả nhà cung cấp</option>
+                        @foreach($manufacturers as $manufacturer)<option value="{{ $manufacturer->id }}" @selected((string) request('manufacturer_id') === (string) $manufacturer->id)>{{ $manufacturer->name }}</option>@endforeach
                     </select>
                 </label>
 

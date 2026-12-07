@@ -36,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
                 $cartQuery->whereRaw('1 = 0');
             }
 
-            $view->with('navCartCount', (int) $cartQuery->withSum('items', 'quantity')->value('items_sum_quantity'))
+            $view->with('navCartProductCount', (int) $cartQuery->withCount('items')->value('items_count'))
                 ->with('footerPromotions', Coupon::query()->promoted()->available()->orderBy('sort_order')->orderBy('id')->take(4)->get())
                 ->with('navCategories', Category::query()->where('is_active', true)->orderBy('sort_order')->take(7)->get());
         });

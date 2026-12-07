@@ -5,7 +5,28 @@
 @push('meta')
 <meta name="description" content="{{ Str::limit(strip_tags($product->description), 155) }}">
 <meta property="og:image" content="{{ $product->image_url }}">
-<script type="application/ld+json">{!! Illuminate\Support\Js::from(['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $product->name, 'image' => $product->image_url, 'sku' => $product->sku, 'mpn' => $product->mpn, 'brand' => $product->brand ? ['@type' => 'Brand', 'name' => $product->brand] : null, 'description' => $product->description, 'offers' => ['@type' => 'Offer', 'priceCurrency' => 'VND', 'price' => $displayPrice, 'availability' => $product->availableStock() > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock']]) !!}</script>
+@php
+    $structuredProductData = [
+        '@context' => 'https://schema.org',
+        '@type' => 'Product',
+        'name' => $product->name,
+        'image' => $product->image_url,
+        'sku' => $product->sku,
+        'manufacturer' => $product->manufacturer ? ['@type' => 'Organization', 'name' => $product->manufacturer->name] : null,
+        'description' => $product->description,
+        'offers' => [
+            '@type' => 'Offer',
+            'priceCurrency' => 'VND',
+            'price' => $displayPrice,
+            'availability' => $product->availableStock() > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        ],
+    ];
+
+    if ($product->mpn && ! str_starts_with($product->mpn, 'SYS-MPN-')) {
+        $structuredProductData['mpn'] = $product->mpn;
+    }
+@endphp
+<script type="application/ld+json">{!! Illuminate\Support\Js::from($structuredProductData) !!}</script>
 @endpush
 
 @section('content')
@@ -22,15 +43,15 @@
         <div class="product-image-panel relative grid min-h-[320px] place-items-center overflow-hidden rounded-lg border border-slate-200 bg-white sm:min-h-[440px]">
             @if($product->image_url)
                 <img src="{{ $product->image_url }}" alt="{{ $product->name }}" data-product-image decoding="async" fetchpriority="high" class="size-full max-h-[500px] object-contain p-8 sm:p-12">
-                <div data-product-image-fallback hidden class="product-image-placeholder"><x-category-icon :slug="$product->category?->slug ?? ''" size="size-20" /><strong>{{ $product->name }}</strong><span>Ảnh sản phẩm tạm thời không tải được.</span></div>
+                <div data-product-image-fallback hidden class="product-image-placeholder"><x-category-icon :slug="$product->category?->slug ?? ''" :icon="$product->category?->icon" size="size-20" /><strong>{{ $product->name }}</strong><span>Ảnh sản phẩm tạm thời không tải được.</span></div>
             @else
-                <div class="product-image-placeholder"><x-category-icon :slug="$product->category?->slug ?? ''" size="size-20" /><strong>{{ $product->name }}</strong><span>Ảnh sản phẩm đang được cập nhật.</span></div>
+                <div class="product-image-placeholder"><x-category-icon :slug="$product->category?->slug ?? ''" :icon="$product->category?->icon" size="size-20" /><strong>{{ $product->name }}</strong><span>Ảnh sản phẩm đang được cập nhật.</span></div>
             @endif
         </div>
 
         <div class="product-info-panel flex flex-col">
             <h1 class="text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl">{{ $product->name }}</h1>
-            @if($product->brand)<p class="mt-2 text-sm text-slate-500">Thương hiệu: <span class="font-medium text-slate-700">{{ $product->brand }}</span></p>@endif
+            @if($product->manufacturer)<p class="mt-2 text-sm text-slate-500">Nhà cung cấp: <span class="font-medium text-slate-700">{{ $product->manufacturer->name }}</span></p>@endif
 
             <div class="product-price-row mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-y border-slate-200 py-4">
                 <span data-product-price class="text-2xl font-bold text-slate-900">{{ number_format((float) $displayPrice, 0, ',', '.') }}₫</span>
@@ -47,9 +68,43 @@
 
             <form action="{{ route('cart.store', $product) }}" method="POST" data-cart-add data-product-name="{{ $product->name }}" class="product-buy-form mt-5 flex flex-wrap items-end gap-3" data-tier-prices="{{ $product->priceTiers->map(fn ($tier) => ['min' => $tier->minimum_quantity, 'max' => $tier->maximum_quantity, 'price' => (float) $tier->unit_price])->toJson() }}" data-base-price="{{ (float) $displayPrice }}">
                 @csrf
-                <label class="grid gap-1.5 text-xs font-semibold text-slate-600">Số lượng<input type="number" name="quantity" value="{{ $product->moq }}" min="{{ $product->moq }}" step="{{ $product->pack_size }}" data-quantity-input class="w-32 rounded-md border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-100"></label>
-                <button @disabled($available === 0 && ! $product->allow_backorder) class="min-h-[42px] flex-1 rounded-md bg-emerald-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-300">{{ $available === 0 && ! $product->allow_backorder ? 'Tạm hết hàng' : 'Thêm vào giỏ' }}</button>
+                <label class="grid gap-1.5 text-xs font-semibold text-slate-600">Số lượng<input type="number" name="quantity" value="{{ $product->moq }}" min="{{ $product->moq }}" step="1" data-quantity-input class="w-32 rounded-md border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-100"></label>
+                <div class="product-buy-actions flex min-w-0 flex-1 gap-3">
+                    <button type="submit" @disabled($available === 0 && ! $product->allow_backorder) class="min-h-12 min-w-0 flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:bg-slate-300">{{ $available === 0 && ! $product->allow_backorder ? 'Tạm hết hàng' : 'Thêm vào giỏ' }}</button>
+                    <button type="button" class="product-chat-trigger inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5 active:translate-y-0" data-product-chat-trigger data-product-name="{{ $product->name }}" data-product-url="{{ route('products.show', $product) }}" aria-label="Trao đổi về {{ $product->name }}" aria-haspopup="dialog" aria-controls="product-chat-confirmation">
+                        <svg viewBox="0 0 24 24" class="size-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2v-6.5A7.5 7.5 0 0 1 10.5 7h2a7.5 7.5 0 0 1 7.5 4.5Z"/><path d="M8 12h8m-8 3h5"/></svg>
+                        <span>Trao đổi</span>
+                    </button>
+                </div>
             </form>
+            <dialog id="product-chat-confirmation" class="product-chat-dialog" data-product-chat-dialog aria-labelledby="product-chat-confirmation-title" aria-describedby="product-chat-confirmation-description">
+                <div class="product-chat-dialog-header">
+                    <div>
+                        <p>Trao đổi sản phẩm</p>
+                        <h2 id="product-chat-confirmation-title">{{ auth()->user()?->role === 'customer' ? 'Bạn muốn hỏi về sản phẩm này?' : (auth()->guest() ? 'Đăng nhập để trao đổi' : 'Dành cho tài khoản khách hàng') }}</h2>
+                    </div>
+                    <button type="button" data-product-chat-cancel aria-label="Đóng hộp thoại">×</button>
+                </div>
+                <div class="product-chat-dialog-body">
+                    <strong>{{ $product->name }}</strong>
+                    @if (auth()->user()?->role === 'customer')
+                        <p id="product-chat-confirmation-description">Nếu đồng ý, đường link sản phẩm sẽ được gửi vào cuộc trò chuyện với admin.</p>
+                        <p data-product-chat-error role="alert" hidden></p>
+                    @elseif (auth()->guest())
+                        <p id="product-chat-confirmation-description">Vui lòng đăng nhập tài khoản khách hàng để gửi câu hỏi về sản phẩm này cho admin.</p>
+                    @else
+                        <p id="product-chat-confirmation-description">Tính năng trao đổi sản phẩm dành cho tài khoản khách hàng.</p>
+                    @endif
+                </div>
+                <div class="product-chat-dialog-footer">
+                    <button type="button" data-product-chat-cancel>Để sau</button>
+                    @if (auth()->user()?->role === 'customer')
+                        <button type="button" data-product-chat-confirm>Đồng ý, gửi link</button>
+                    @elseif (auth()->guest())
+                        <a href="{{ route('login') }}">Đăng nhập</a>
+                    @endif
+                </div>
+            </dialog>
             @if($product->priceTiers->isNotEmpty())
                 <div class="product-tier-panel mt-5 overflow-hidden rounded-lg border border-slate-200">
                     <div class="border-b border-slate-200 bg-slate-50 px-4 py-3"><h2 class="text-sm font-semibold text-slate-800">Giá theo số lượng</h2></div>
@@ -106,9 +161,6 @@
             </div>
             @forelse($reviews as $review)
                 <article class="border-b border-slate-100 py-4 last:border-0">
-                    @if(! $review->is_approved)
-                        <p class="mb-3 w-fit rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">Chờ duyệt · Chỉ bạn nhìn thấy</p>
-                    @endif
                     <div class="flex items-center justify-between gap-3">
                         <p class="font-semibold text-slate-800">{{ $review->user?->name ?? 'Khách hàng' }}</p>
                         <span class="flex text-lg leading-none" aria-label="Đánh giá {{ number_format((float) $review->rating, 1) }} trên 5 sao">

@@ -62,10 +62,10 @@
 
             <div class="site-header-actions ml-auto flex shrink-0 items-start gap-2 sm:gap-3">
                 <div class="flex flex-col gap-1.5" data-shopping-links>
-                    <a href="{{ route('cart.index') }}" data-cart-link class="site-cart-link relative flex h-10 items-center gap-2 rounded-xl bg-[#10213d] px-3 text-white shadow-sm hover:bg-[#183c60] sm:px-3.5" aria-label="Giỏ hàng, {{ $navCartCount ?? 0 }} sản phẩm">
+                    <a href="{{ route('cart.index') }}" data-cart-link class="site-cart-link relative flex h-10 items-center gap-2 rounded-xl bg-[#10213d] px-3 text-white shadow-sm hover:bg-[#183c60] sm:px-3.5" aria-label="Giỏ hàng, {{ $navCartProductCount ?? 0 }} sản phẩm">
                         <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L20 9H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
-                        <span class="hidden text-xs font-semibold sm:inline">Giỏ hàng (<span data-cart-count>{{ $navCartCount ?? 0 }}</span>)</span>
-                        <span data-cart-count data-cart-badge @if(($navCartCount ?? 0) === 0) hidden @endif class="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-950 sm:hidden">{{ $navCartCount ?? 0 }}</span>
+                        <span class="hidden text-xs font-semibold sm:inline">Giỏ hàng (<span data-cart-count>{{ $navCartProductCount ?? 0 }}</span>)</span>
+                        <span data-cart-count data-cart-badge @if(($navCartProductCount ?? 0) === 0) hidden @endif class="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-950 sm:hidden">{{ $navCartProductCount ?? 0 }}</span>
                     </a>
                     <a href="{{ route('account.favorites.index') }}" data-header-favorites class="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-blue-100 bg-white px-2 text-xs font-medium text-[#17345e] transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500" aria-label="Sản phẩm yêu thích" @if(request()->routeIs('account.favorites.*')) aria-current="page" @endif>
                         <svg viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 8.7c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 8.8 2.7Z"/></svg>
@@ -102,19 +102,19 @@
                         <section class="store-mega-categories" aria-labelledby="store-mega-heading">
                             <div class="store-mega-heading">
                                 <svg class="store-mega-heading-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="14" y="2" width="8" height="8" rx="2"/><rect x="2" y="14" width="8" height="8" rx="2"/><rect x="14" y="14" width="8" height="8" rx="2"/></svg>
-                                <h2 id="store-mega-heading">Tìm đúng linh kiện cho dự án</h2>
+                                <h2 id="store-mega-heading">Danh mục sản phẩm</h2>
                                 <span aria-hidden="true"></span>
                             </div>
                             <div class="store-mega-links">
                                 @foreach(($navCategories ?? collect()) as $navCategory)
                                     <a href="{{ route('categories.show', $navCategory) }}" class="store-mega-category-link">
-                                        <span class="store-mega-icon category-icon-frame" data-category-icon="{{ $navCategory->slug }}" aria-hidden="true"><x-category-icon :slug="$navCategory->slug" size="size-6" /></span>
+                                        <span class="store-mega-icon category-icon-frame" data-category-icon="{{ $navCategory->slug }}" aria-hidden="true"><x-category-icon :slug="$navCategory->slug" :icon="$navCategory->icon" size="size-6" /></span>
                                         <span class="store-mega-category-name">{{ $navCategory->name }}</span>
                                         <span class="store-mega-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
                                     </a>
                                 @endforeach
                             </div>
-                            <a href="{{ route('products.index') }}" class="store-mega-all">Xem tất cả danh mục <span aria-hidden="true">→</span></a>
+                            <a href="{{ route('products.index') }}" class="store-mega-all">Xem tất cả sản phẩm <span aria-hidden="true">→</span></a>
                         </section>
                         <aside class="store-mega-feature" aria-label="Gợi ý mua hàng">
                             <span class="store-mega-kicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg>Bắt đầu từ những gì bạn cần</span>
@@ -149,7 +149,7 @@
                     <summary aria-controls="store-mobile-category-links"><span>Danh mục</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
                     <div id="store-mobile-category-links" class="store-mobile-category-links">
                         @foreach(($navCategories ?? collect()) as $navCategory)
-                            <a href="{{ route('categories.show', $navCategory) }}"><span class="store-mobile-category-icon" aria-hidden="true"><x-category-icon :slug="$navCategory->slug" size="size-5" /></span><span>{{ $navCategory->name }}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+                            <a href="{{ route('categories.show', $navCategory) }}"><span class="store-mobile-category-icon" aria-hidden="true"><x-category-icon :slug="$navCategory->slug" :icon="$navCategory->icon" size="size-5" /></span><span>{{ $navCategory->name }}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
                         @endforeach
                     </div>
                 </details>
@@ -185,7 +185,7 @@
                 </a>
                 @foreach(($navCategories ?? collect()) as $navCategory)
                     <a href="{{ route('categories.show', $navCategory) }}" class="store-category-flyout-link">
-                        <span class="store-category-flyout-icon-wrap" aria-hidden="true"><x-category-icon :slug="$navCategory->slug" size="size-5" /></span>
+                        <span class="store-category-flyout-icon-wrap" aria-hidden="true"><x-category-icon :slug="$navCategory->slug" :icon="$navCategory->icon" size="size-5" /></span>
                         <span>{{ $navCategory->name }}</span>
                         <svg class="store-category-flyout-link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
                     </a>
@@ -209,11 +209,52 @@
     <nav class="store-mobile-navigation" aria-label="Điều hướng nhanh">
         <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3 10 9-7 9 7v10H5V10M9 20v-7h6v7"/></svg><span>Trang chủ</span></a>
         <a href="{{ route('products.index') }}" @if(request()->routeIs('products.*', 'categories.*')) aria-current="page" @endif><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Sản phẩm</span></a>
-        <a href="{{ route('cart.index') }}" data-cart-link @if(request()->routeIs('cart.*', 'checkout.*')) aria-current="page" @endif><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 4h2l2 12h12l2-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span>Giỏ hàng <b data-cart-count data-cart-badge @if(($navCartCount ?? 0) === 0) hidden @endif>{{ $navCartCount ?? 0 }}</b></span></a>
+        <a href="{{ route('cart.index') }}" data-cart-link @if(request()->routeIs('cart.*', 'checkout.*')) aria-current="page" @endif><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 4h2l2 12h12l2-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span>Giỏ hàng <b data-cart-count data-cart-badge @if(($navCartProductCount ?? 0) === 0) hidden @endif>{{ $navCartProductCount ?? 0 }}</b></span></a>
         <a href="{{ route(auth()->check() ? 'account.index' : 'login') }}" @if(request()->routeIs('account.*', 'login', 'register', 'password.*')) aria-current="page" @endif><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Tài khoản</span></a>
     </nav>
     <nav class="store-action-dock" aria-label="Tiện ích mua sắm">
         <button type="button" data-back-to-top hidden aria-label="Về đầu trang" class="store-dock-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 12 7-7 7 7M12 5v15"/></svg><span class="store-dock-label">Về đầu trang</span></button>
+        <div class="store-chat-widget" data-store-chat data-authenticated="{{ auth()->user()?->role === 'customer' ? 'true' : 'false' }}" data-messages-url="{{ route('customer-chat.messages') }}" data-send-url="{{ route('customer-chat.send') }}">
+            <section id="store-chat-panel" class="store-chat-panel" data-chat-panel role="dialog" aria-modal="false" aria-labelledby="store-chat-title" hidden>
+                <header class="store-chat-header">
+                    <span class="store-chat-header-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 12H3v6h4v-6H4zm16 0h1v6h-4v-6h3zM17 18a5 5 0 0 1-5 3h-2"/></svg>
+                    </span>
+                    <span class="store-chat-heading">
+                        <strong id="store-chat-title">Nhắn tin với cửa hàng</strong>
+                        <span>Đội ngũ Linh Kiện</span>
+                    </span>
+                    <button type="button" class="store-chat-close" data-chat-close aria-label="Đóng hộp thoại nhắn tin">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                    </button>
+                </header>
+                @if (auth()->user()?->role === 'customer')
+                    <div class="store-chat-messages" data-chat-message-list role="log" aria-label="Tin nhắn với cửa hàng" aria-live="polite" aria-relevant="additions text">
+                        <p class="store-chat-empty" data-chat-empty>Xin chào! Bạn cần tư vấn về linh kiện, đơn hàng hay kỹ thuật?</p>
+                    </div>
+                    <p class="store-chat-error" data-chat-error role="alert" hidden></p>
+                    <form class="store-chat-form" data-chat-form>
+                        <label class="sr-only" for="store-chat-input">Tin nhắn của bạn</label>
+                        <input id="store-chat-input" data-chat-input type="text" maxlength="2000" autocomplete="off" placeholder="Nhập tin nhắn..." required>
+                        <button type="submit" data-chat-send aria-label="Gửi tin nhắn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 15 9"/></svg>
+                        </button>
+                    </form>
+                @else
+                    <div class="store-chat-login-prompt" role="status">
+                        <strong>{{ auth()->check() ? 'Tài khoản khách hàng' : 'Vui lòng đăng nhập' }}</strong>
+                        <p>{{ auth()->check() ? 'Tính năng nhắn tin dành cho tài khoản khách hàng.' : 'Đăng nhập để gửi tin nhắn và trao đổi với admin.' }}</p>
+                        @guest
+                            <a href="{{ route('login') }}">Đăng nhập</a>
+                        @endguest
+                    </div>
+                @endif
+            </section>
+            <button type="button" class="store-chat-trigger" data-chat-trigger aria-expanded="false" aria-controls="store-chat-panel" aria-label="Mở hộp thoại nhắn tin với cửa hàng">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2v-6.5A7.5 7.5 0 0 1 10.5 7h2a7.5 7.5 0 0 1 7.5 4.5Z"/><path d="M8 12h8m-8 3h5"/></svg>
+                <span class="store-dock-label">Nhắn tin với cửa hàng</span>
+            </button>
+        </div>
         @if(!request()->routeIs('pages.support'))
             <a href="{{ route('pages.support') }}" aria-label="Mở trang hỗ trợ" class="store-dock-button store-dock-button--primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 12H3v6h4v-6H4zm16 0h1v6h-4v-6h3zM17 18a5 5 0 0 1-5 3h-2"/></svg><span class="store-dock-label">Hỗ trợ mua hàng</span></a>
         @endif

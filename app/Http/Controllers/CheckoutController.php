@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Mail\OrderPlaced;
-use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\PaymentIntent;
 use App\Services\OrderService;
@@ -69,11 +68,13 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function availablePromotions(): JsonResponse
+    public function availablePromotions(Request $request, CartController $cartController, PromotionService $promotions): JsonResponse
     {
+        $cart = $cartController->findCurrentCart($request);
+
         return response()->json([
             'html' => view('checkout.promotion-options', [
-                'promotions' => Coupon::query()->promoted()->available()->orderBy('sort_order')->orderBy('id')->get(),
+                'promotions' => $cart ? $promotions->eligibleForCart($cart) : collect(),
             ])->render(),
         ])->header('Cache-Control', 'no-store');
     }

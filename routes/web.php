@@ -4,9 +4,11 @@ use App\Http\Controllers\AccountAddressController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Admin\ChatController as AdminChatController;
 use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
+use App\Http\Controllers\Admin\ManufacturerController as AdminManufacturerController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\PromotionController as AdminPromotionController;
@@ -19,6 +21,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CustomerChatController;
 use App\Http\Controllers\FavoriteProductController;
 use App\Http\Controllers\MockShipmentController;
 use App\Http\Controllers\PayOSWebhookController;
@@ -96,6 +99,11 @@ Route::view('/chinh-sach/bao-mat', 'pages.privacy')->name('pages.privacy');
 Route::get('/lien-he', [ContactController::class, 'create'])->name('pages.contact');
 Route::post('/lien-he', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 
+Route::middleware('auth')->group(function (): void {
+    Route::get('/tro-chuyen/tin-nhan', [CustomerChatController::class, 'index'])->name('customer-chat.messages');
+    Route::post('/tro-chuyen/tin-nhan', [CustomerChatController::class, 'store'])->middleware('throttle:20,1')->name('customer-chat.send');
+});
+
 Route::prefix('quan-tri')->name('admin.')->middleware(['auth', 'staff'])->group(function (): void {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/thong-ke', [AdminStatisticsReportController::class, 'index'])->name('reports.index')->middleware('staff:admin');
@@ -122,10 +130,17 @@ Route::prefix('quan-tri')->name('admin.')->middleware(['auth', 'staff'])->group(
     Route::patch('/doi-tra/{returnRequest}/nhan-hang', [AdminOrderController::class, 'receiveReturn'])->name('returns.receive')->middleware('staff:admin,sales');
     Route::get('/ton-kho', [AdminInventoryController::class, 'index'])->name('inventory.index')->middleware('staff:admin,warehouse');
     Route::post('/ton-kho/{product}', [AdminInventoryController::class, 'store'])->name('inventory.store')->middleware('staff:admin,warehouse');
+    Route::patch('/ton-kho/{product}/nguong', [AdminInventoryController::class, 'updateMinimumStock'])->name('inventory.minimum-stock')->middleware('staff:admin,warehouse');
+    Route::resource('nha-san-xuat', AdminManufacturerController::class)->parameters(['nha-san-xuat' => 'manufacturer'])->names('manufacturers')->except('show')->middleware('staff:admin');
     Route::get('/khach-hang', [AdminUserController::class, 'index'])->name('users.index')->middleware('staff:admin');
     Route::patch('/khach-hang/{user}', [AdminUserController::class, 'update'])->name('users.update')->middleware('staff:admin');
     Route::resource('khuyen-mai', AdminPromotionController::class)->parameters(['khuyen-mai' => 'promotion'])->names('promotions')->except('show')->middleware('staff:admin');
     Route::get('/nhat-ky', [AdminAuditLogController::class, 'index'])->name('audit.index')->middleware('staff:admin');
     Route::get('/lien-he', [AdminContactMessageController::class, 'index'])->name('contact-messages.index')->middleware('staff:admin');
     Route::patch('/lien-he/{contactMessage}', [AdminContactMessageController::class, 'update'])->name('contact-messages.update')->middleware('staff:admin');
+    Route::get('/tin-nhan', [AdminChatController::class, 'index'])->name('chat.index')->middleware('staff:admin');
+    Route::get('/tin-nhan/hop-thoai', [AdminChatController::class, 'conversations'])->name('chat.conversations')->middleware('staff:admin');
+    Route::get('/tin-nhan/{conversation}/tin-nhan', [AdminChatController::class, 'messages'])->name('chat.messages')->middleware('staff:admin');
+    Route::patch('/tin-nhan/{conversation}/doc', [AdminChatController::class, 'markRead'])->name('chat.read')->middleware('staff:admin');
+    Route::post('/tin-nhan/{conversation}/tin-nhan', [AdminChatController::class, 'store'])->name('chat.store')->middleware('staff:admin');
 });

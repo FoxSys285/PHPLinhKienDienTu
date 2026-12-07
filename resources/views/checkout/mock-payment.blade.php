@@ -16,6 +16,20 @@
                 <div class="sm:col-span-2"><dt class="text-xs text-slate-500">Tham chiếu demo</dt><dd class="mt-1 font-mono text-xs text-slate-700">DEMO-{{ $intent->order_code }}</dd></div>
             </dl>
 
+            @php($demoQrPayload = 'DEMO|'.$intent->description.'|'.$intent->amount.'|'.$intent->order_code)
+            <section class="mt-6 flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 px-5 py-6 text-center" aria-labelledby="demo-qr-title">
+                <h2 id="demo-qr-title" class="text-sm font-bold text-slate-900">Mã QR giao dịch demo</h2>
+                <p class="mt-1 max-w-sm text-xs leading-5 text-slate-600">Quét mã để xem mã giao dịch và số tiền mô phỏng. Mã này không dùng để chuyển tiền thật.</p>
+                <div class="mt-4 grid size-56 place-items-center rounded-2xl border border-slate-200 bg-white p-3 shadow-sm" data-demo-payment-qr data-qr-value="{{ $demoQrPayload }}">
+                    <span class="text-sm text-slate-500">Đang tạo mã QR…</span>
+                </div>
+                <div class="mt-5 rounded-xl bg-white px-6 py-3 ring-1 ring-slate-200">
+                    <p class="text-xs font-medium text-slate-500">Thời gian còn lại</p>
+                    <time class="mt-1 block font-mono text-2xl font-black tabular-nums text-emerald-900" data-payment-countdown data-expires-at="{{ $intent->expires_at->timestamp * 1000 }}" aria-live="polite">10:00</time>
+                </div>
+                <p class="mt-3 max-w-sm text-xs leading-5 text-rose-700" data-payment-expired hidden>Giao dịch đã hết hạn. Đang cập nhật trạng thái đơn hàng…</p>
+            </section>
+
             @if ($intent->payload['pricing']['coupon_code'] ?? null)
                 <div class="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950">
                     <strong>{{ $intent->payload['pricing']['coupon_title'] ?? 'Ưu đãi đang áp dụng' }}</strong>
@@ -26,7 +40,7 @@
                 Chỉ nhấn thành công để tạo đơn hàng đã thanh toán trong hệ thống. Nếu chọn thất bại, đơn hàng sẽ không được tạo và phần hàng đã giữ chỗ sẽ được giải phóng.
             </div>
 
-            <form method="POST" action="{{ route('checkout.mock-payment.complete', ['token' => $intent->public_token]) }}" class="mt-6 grid gap-3 sm:grid-cols-2">
+            <form method="POST" action="{{ route('checkout.mock-payment.complete', ['token' => $intent->public_token]) }}" class="mt-6 grid gap-3 sm:grid-cols-2" data-mock-payment-form>
                 @csrf
                 <button name="outcome" value="success" class="rounded-xl bg-emerald-800 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-emerald-900">Mô phỏng giao dịch thành công</button>
                 <button name="outcome" value="failed" class="rounded-xl border border-rose-200 bg-white px-5 py-3.5 text-sm font-bold text-rose-800 transition hover:bg-rose-50">Mô phỏng giao dịch thất bại</button>
