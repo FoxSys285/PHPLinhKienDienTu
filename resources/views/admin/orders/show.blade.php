@@ -159,8 +159,8 @@
                 @endif
             </section>
 
-            @if ($isOrderManager && in_array($order->status, ['pending_confirmation', 'pending_payment'], true))
-                <section class="rounded-[24px] border border-rose-200/70 bg-rose-50/65 p-5 shadow-sm"><h2 class="font-extrabold text-rose-900">Hủy đơn hàng</h2><p class="mt-1 text-xs leading-5 text-rose-800">Chỉ hủy được trước khi xác nhận chuẩn bị hàng. Bắt buộc ghi lý do; nếu đã thanh toán online, đơn sẽ chuyển sang chờ hoàn tiền.</p><form method="POST" action="{{ route('admin.orders.cancel', $order) }}" class="mt-3 grid gap-2">@csrf<textarea name="reason" required minlength="5" maxlength="1000" rows="3" placeholder="Nhập lý do hủy cụ thể" class="rounded-xl border-rose-200 bg-white/80 text-xs"></textarea><button class="rounded-xl border border-rose-200 bg-white/75 px-4 py-2.5 text-xs font-bold text-rose-700">Hủy đơn</button></form></section>
+            @if ($isOrderManager && $order->canBeCancelled())
+                <section class="rounded-[24px] border border-rose-200/70 bg-rose-50/65 p-5 shadow-sm"><h2 class="font-extrabold text-rose-900">Hủy đơn hàng</h2><p class="mt-1 text-xs leading-5 text-rose-800">Chỉ hủy được khi đơn còn ở giai đoạn Đặt hàng. Bắt buộc ghi lý do; nếu đã thanh toán online, đơn sẽ chuyển sang chờ hoàn tiền.</p><form method="POST" action="{{ route('admin.orders.cancel', $order) }}" class="mt-3 grid gap-2">@csrf<textarea name="reason" required minlength="5" maxlength="1000" rows="3" placeholder="Nhập lý do hủy cụ thể" class="rounded-xl border-rose-200 bg-white/80 text-xs"></textarea><button class="rounded-xl border border-rose-200 bg-white/75 px-4 py-2.5 text-xs font-bold text-rose-700">Hủy đơn</button></form></section>
             @endif
 
             @if ($canManageFinance && $order->refund_status === 'pending')

@@ -3,7 +3,7 @@
     'promotion-card--featured' => $featured ?? false,
 ])>
     <div class="promotion-card-image relative isolate aspect-[3/2] overflow-hidden bg-blue-100">
-        <img src="{{ $promotion->image_url }}" alt="{{ $promotion->eyebrow }}" width="768" height="512" loading="{{ ($featured ?? false) ? 'eager' : 'lazy' }}" @if($featured ?? false) fetchpriority="high" @endif decoding="async" class="size-full object-cover transition duration-500 group-hover:scale-105">
+        <img src="{{ $promotion->image_url }}" alt="{{ $promotion->title }}" width="768" height="512" loading="{{ ($featured ?? false) ? 'eager' : 'lazy' }}" @if($featured ?? false) fetchpriority="high" @endif decoding="async" class="size-full object-cover transition duration-500 group-hover:scale-105">
         <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-slate-950/30 to-transparent"></div>
         <span @class([
             'absolute right-3 top-3 rounded-2xl border border-white/25 px-3 py-2 text-xl font-black tracking-tight text-white shadow-lg backdrop-blur-md',
@@ -11,7 +11,6 @@
             'bg-emerald-600/90' => $promotion->theme === 'cyan',
             'bg-orange-600/90' => $promotion->theme === 'amber',
         ])>{{ $promotion->discount_label }}</span>
-        <span class="absolute bottom-3 left-3 max-w-[90%] truncate rounded-full border border-white/25 bg-slate-950/30 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide text-white backdrop-blur-md">{{ $promotion->eyebrow }}</span>
     </div>
     <div class="promotion-card-copy flex flex-1 flex-col p-5">
         @if ($featured ?? false)

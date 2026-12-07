@@ -53,7 +53,7 @@
                 </p>
             </div>
             <div class="relative isolate h-52 overflow-hidden bg-[#064ee6] sm:h-64 md:h-full md:min-h-80">
-                <img src="{{ $heroImage }}" alt="{{ $promotion->eyebrow }}" width="768" height="512" fetchpriority="high" class="absolute inset-0 size-full object-cover mix-blend-luminosity opacity-90">
+                <img src="{{ $heroImage }}" alt="{{ $promotion->title }}" width="768" height="512" fetchpriority="high" class="absolute inset-0 size-full object-cover mix-blend-luminosity opacity-90">
                 <div class="absolute inset-0 bg-gradient-to-t from-blue-800/20 via-transparent to-blue-600/10 md:bg-gradient-to-r md:from-[#0748d6] md:via-transparent md:to-transparent"></div>
                 <div class="absolute bottom-5 left-8 right-8 h-12 rounded-[50%] border-b-[3px] border-cyan-200 shadow-[0_8px_18px_rgba(34,211,238,.65)] md:bottom-8"></div>
                 <div class="absolute right-5 top-4 rotate-6 rounded-3xl border border-cyan-200/70 bg-blue-600/65 px-5 py-4 text-center shadow-[0_14px_35px_rgba(0,30,125,.3)] backdrop-blur-md sm:right-7 sm:top-6">

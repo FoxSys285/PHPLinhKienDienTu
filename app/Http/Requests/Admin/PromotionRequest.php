@@ -37,7 +37,6 @@ class PromotionRequest extends FormRequest
             'title' => ['required', 'string', 'max:150'],
             'slug' => ['required', 'string', 'max:180', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('coupons', 'slug')->ignore($promotion)],
             'code' => ['required', 'string', 'max:60', 'regex:/^[A-Z0-9_-]+$/', Rule::unique('coupons', 'code')->ignore($promotion)],
-            'eyebrow' => ['required', 'string', 'max:80'],
             'description' => ['required', 'string', 'max:1000'],
             'terms' => ['nullable', 'string', 'max:5000'],
             'type' => ['required', Rule::in(['percentage', 'fixed'])],

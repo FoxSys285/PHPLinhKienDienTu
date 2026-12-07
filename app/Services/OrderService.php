@@ -593,8 +593,8 @@ class OrderService
         DB::transaction(function () use ($order, $reason, $actor): void {
             $order = Order::query()->with('items')->lockForUpdate()->findOrFail($order->id);
 
-            if (! in_array($order->status, ['pending_confirmation', 'pending_payment'], true)) {
-                throw ValidationException::withMessages(['status' => 'Chỉ có thể hủy đơn đang chờ xác nhận hoặc thanh toán.']);
+            if (! $order->canBeCancelled()) {
+                throw ValidationException::withMessages(['status' => 'Chỉ có thể hủy đơn trong giai đoạn Đặt hàng.']);
             }
 
             if ($order->status === 'pending_payment') {

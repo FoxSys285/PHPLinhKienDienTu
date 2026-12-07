@@ -32,6 +32,19 @@
         'returning' => 'Đang hoàn hàng', 'returned' => 'Đã hoàn hàng', 'delivered' => 'Đã giao thành công',
         'cancelled' => 'Đã hủy vận đơn',
     ];
+    $shipmentProgressStages = [
+        'Đã đặt hàng', 'Đang chờ đơn vị vận chuyển', 'Đang vận chuyển', 'Đã giao',
+    ];
+    $isShipmentCancelled = $order->status === 'cancelled' || $order->shipment_status === 'cancelled';
+    $shipmentProgressStatus = in_array($order->shipment_status, [null, 'not_created'], true)
+        ? $order->status
+        : $order->shipment_status;
+    $shipmentProgressIndex = match (true) {
+        in_array($shipmentProgressStatus, ['delivered', 'completed'], true) => 3,
+        in_array($shipmentProgressStatus, ['handed_over', 'in_transit', 'out_for_delivery', 'delivery_failed', 'returning', 'returned'], true) => 2,
+        in_array($shipmentProgressStatus, ['confirmed', 'preparing', 'awaiting_pickup'], true) => 1,
+        default => 0,
+    };
     $returnStatusLabels = ['pending' => 'Đang chờ xử lý', 'accepted' => 'Đã chấp nhận', 'received' => 'Cửa hàng đã nhận hàng trả về', 'rejected' => 'Bị từ chối'];
     $returnResolutionLabels = ['exchange' => 'Đổi hàng', 'refund' => 'Hoàn tiền toàn bộ đơn', 'warranty' => 'Bảo hành'];
     $latestReturnRequest = $order->returnRequests->sortByDesc('id')->first();
@@ -56,6 +69,34 @@
 
             <section class="rounded-2xl border border-slate-200 bg-white p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="font-bold text-emerald-950">Vận chuyển Viettel Post</h2><p class="mt-1 text-xs text-slate-500">{{ $shipmentLabels[$order->shipment_status] ?? $order->shipment_status }}</p></div>@if ($order->shipment_number)<a href="{{ $order->shipment_tracking_url ?: 'https://viettelpost.com.vn/tra-cuu-hanh-trinh-don/' }}" target="_blank" rel="noopener" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-emerald-900">{{ str_contains((string) $order->shipment_service, 'Mô phỏng') ? 'Tra cứu demo ↗' : 'Tra cứu Viettel Post ↗' }}</a>@endif</div>
                 @if ($order->shipment_number)<div class="mt-4 grid gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-3"><p><span class="text-slate-500">Mã vận đơn</span><strong class="mt-1 block font-mono text-slate-900">{{ $order->shipment_number }}</strong></p><p><span class="text-slate-500">Dịch vụ</span><strong class="mt-1 block text-slate-900">{{ $order->shipment_service ?: 'Viettel Post' }}</strong></p><p><span class="text-slate-500">Ngày giao dự kiến</span><strong class="mt-1 block text-slate-900">{{ $order->estimated_delivery_at?->format('d/m/Y') ?: 'Đang cập nhật' }}</strong></p></div><p class="mt-2 text-[11px] text-slate-500">Ngày giao là ước tính và có thể thay đổi theo hành trình thực tế.</p>@else<p class="mt-3 rounded-xl bg-slate-50 p-4 text-xs leading-5 text-slate-600">Mã vận đơn sẽ hiển thị sau khi cửa hàng tạo vận đơn.</p>@endif
+                <div class="relative mt-6">
+                    <div aria-hidden="true" class="pointer-events-none absolute left-[12.5%] right-[12.5%] top-3 h-0.5 bg-slate-200">
+                        <span class="block h-full bg-[#16856f] motion-safe:transition-[width] motion-safe:duration-300" style="width: {{ $isShipmentCancelled ? 0 : ($shipmentProgressIndex / (count($shipmentProgressStages) - 1)) * 100 }}%"></span>
+                    </div>
+                    <ol aria-label="Tiến trình giao hàng" class="grid grid-cols-4">
+                        @foreach ($shipmentProgressStages as $index => $stage)
+                            @php($isStageReached = ! $isShipmentCancelled && $index <= $shipmentProgressIndex)
+                            <li @if (! $isShipmentCancelled && $index === $shipmentProgressIndex) aria-current="step" @endif class="min-w-0 px-1 text-center">
+                                <span @class([
+                                    'relative z-10 mx-auto grid size-6 place-items-center rounded-full border-2 ring-4 ring-white',
+                                    'border-[#16856f] bg-[#16856f] text-white' => $isStageReached,
+                                    'border-slate-200 bg-white text-slate-300' => ! $isStageReached,
+                                ])>
+                                    @if ($isStageReached && $index < $shipmentProgressIndex)
+                                        <svg viewBox="0 0 16 16" class="size-3" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>
+                                    @elseif ($isStageReached)
+                                        <span class="size-2 rounded-full bg-white"></span>
+                                    @endif
+                                </span>
+                                <span @class([
+                                    'mt-2 block min-h-9 text-[10px] leading-4 sm:text-xs',
+                                    'font-bold text-[#16856f]' => $isStageReached,
+                                    'font-medium text-slate-400' => ! $isStageReached,
+                                ])>{{ $stage }}</span>
+                            </li>
+                        @endforeach
+                    </ol>
+                </div>
                 <ol class="order-shipment-timeline mt-4 grid gap-3 border-t border-slate-100 pt-4">@forelse ($order->shipmentEvents as $event)<li class="flex gap-3 text-xs"><span class="mt-1.5 size-2 shrink-0 rounded-full bg-emerald-600"></span><span><strong class="text-slate-900">{{ $shipmentLabels[$event->status] ?? $event->status }} · {{ $event->description ?: 'Cập nhật hành trình' }}</strong><span class="mt-0.5 block text-[10px] text-slate-500">{{ ($event->occurred_at ?? $event->created_at)->format('d/m/Y H:i') }}</span></span></li>@empty<li class="text-xs text-slate-500">Chưa có cập nhật vận chuyển.</li>@endforelse</ol>
             </section>
         </div>
@@ -84,7 +125,7 @@
                 @endif
             </div>
         @endif
-        @if (in_array($order->status, ['pending_confirmation', 'pending_payment'], true))<form method="POST" action="{{ isset($guestAccessToken) ? route('checkout.guest-order.cancel', ['order' => $order, 'token' => $guestAccessToken]) : route('account.orders.cancel', $order) }}" class="mt-5 grid gap-2 border-t border-slate-100 pt-4">@csrf<label for="cancel-reason" class="text-xs font-bold text-slate-700">Lý do hủy đơn</label><textarea id="cancel-reason" required minlength="5" maxlength="1000" name="reason" rows="3" placeholder="Nhập lý do cụ thể" class="rounded-lg border-slate-200 text-xs"></textarea><button class="w-full rounded-lg border border-rose-200 px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50">Hủy đơn hàng</button></form>@endif
+        @if ($order->canBeCancelled())<form method="POST" action="{{ isset($guestAccessToken) ? route('checkout.guest-order.cancel', ['order' => $order, 'token' => $guestAccessToken]) : route('account.orders.cancel', $order) }}" class="mt-5 grid gap-2 border-t border-slate-100 pt-4">@csrf<label for="cancel-reason" class="text-xs font-bold text-slate-700">Lý do hủy đơn</label><textarea id="cancel-reason" required minlength="5" maxlength="1000" name="reason" rows="3" placeholder="Nhập lý do cụ thể" class="rounded-lg border-slate-200 text-xs"></textarea><button class="w-full rounded-lg border border-rose-200 px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50">Hủy đơn hàng</button></form>@endif
         @if (! isset($guestAccessToken) && $latestReturnRequest)
             <div class="mt-5 border-t border-slate-100 pt-4 text-xs leading-5">
                 <strong>Yêu cầu đổi trả: {{ $returnStatusLabels[$latestReturnRequest->status] ?? $latestReturnRequest->status }}</strong>

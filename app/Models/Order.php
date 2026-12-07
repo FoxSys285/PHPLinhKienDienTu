@@ -16,6 +16,12 @@ class Order extends Model
         return 'order_number';
     }
 
+    public function canBeCancelled(): bool
+    {
+        return in_array($this->status, ['pending_confirmation', 'pending_payment'], true)
+            && in_array($this->shipment_status, [null, 'not_created'], true);
+    }
+
     protected function casts(): array
     {
         return [
